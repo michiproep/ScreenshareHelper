@@ -2,6 +2,7 @@
 using ScreenshareHelper.Properties;
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -44,6 +45,8 @@ namespace ScreenshareHelper
                 return;
             }
 
+            KeepSettingsOfPreviousVersion();
+
             parserResult.WithParsed(o =>
                 {
                     if (!string.IsNullOrEmpty(o.Process))
@@ -67,6 +70,24 @@ namespace ScreenshareHelper
             var form = new Form1();
             Application.Run(form);
             form.ReleaseCaptureResources();
+        }
+
+        /// <summary>
+        /// The settings are stored per version, so the first start after an update would begin with empty ones: take over
+        /// those of the previous version. Settings this version has already saved are never overwritten.
+        /// </summary>
+        private static void KeepSettingsOfPreviousVersion()
+        {
+            try
+            {
+                if (!ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal).HasFile)
+                    Settings.Default.Upgrade();
+            }
+            catch (ConfigurationErrorsException ex)
+            {
+                // e.g. a typo in a user.config edited by hand: start with empty settings instead of not at all
+                System.Diagnostics.Debug.WriteLine(ex);
+            }
         }
 
         #region Color parsing

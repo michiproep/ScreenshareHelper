@@ -5,7 +5,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 
 ## Bugs / Robustness
 - [ ] 🟡 **Mouse pointer offset**: `CopyMousePointer` ignores the cursor hotspot (I-beam, hand, resize cursors appear shifted) and uses a hard-coded border offset. Use `GetIconInfo` for the hotspot and compute the offset from the actual capture origin; check with per-monitor DPI.
-- [ ] 🟡 **Settings lost after an update**: user settings are stored per exe location and version (`%LOCALAPPDATA%\ScreenshareHelper\…_Url_<hash>\<version>\user.config`) and `Settings.Default.Upgrade()` is never called, so every new version or download folder starts with empty settings (areas, mode, and the privacy-relevant ignore list for following the active window, #28). Call `Upgrade()` once after a version change (flag setting), and consider a fixed settings location.
+- [ ] 🟢 **Settings lost in a new folder**: user settings are stored per exe location (`%LOCALAPPDATA%\ScreenshareHelper\…_Path_<hash>\<version>\user.config`), so a version unzipped into another folder starts with empty settings. Consider a fixed settings location.
 - [ ] 🟢 **Silent catch blocks** in `paint` / `UpdateSizeDisplay`: at least `Debug.WriteLine` so problems are visible during development.
 - [ ] 🟢 **Mixed-DPI multi-monitor setups**: verify capture coordinates when window and capture area are on monitors with different scaling.
 
@@ -33,6 +33,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
+- [x] Settings are kept after an update: the first start of a new version takes over the settings of the previous one from the same folder (#27)
 - [x] Follow the active window (opt-in, camera / virtual monitor mode): switches after 400 ms, ignores meeting apps, password managers, the shell and the apps in `FollowIgnoredApps` (#25)
 - [x] Lock onto a window (camera / virtual monitor mode): the shared area follows the active window, global hotkey Ctrl+Alt+Shift+W and tray entry; `GetWindowBounds` can no longer throw or leak (#25)
 - [x] Areas remembered per monitor layout (dock, lid closed, other primary monitor): known layouts restore their areas, a new one keeps them if they still lie on a monitor, otherwise asks to set the area (#23)
