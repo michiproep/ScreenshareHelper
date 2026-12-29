@@ -107,14 +107,18 @@ namespace ScreenshareHelper
             Following = true;
             if (!IsIgnored(lastActiveWindow))
                 Lock(lastActiveWindow);
+            followTimer.Start();
         }
 
+        /// <summary>
+        /// Runs all the time while following, not only after a window was activated: a window that comes back from the
+        /// virtual monitor was active all along. Activating a window restarts the timer, that is the delay.
+        /// </summary>
         private void FollowActiveWindow()
         {
-            if (Following && FollowPaused())
-                return; // the timer keeps running and tries again
-            followTimer.Stop();
             if (!Following)
+                followTimer.Stop();
+            if (!Following || FollowPaused())
                 return;
             // an ignored app or no app window at all (taskbar, Start menu, ...): keep showing the last window
             var active = FindShareable(GetForegroundWindow());
