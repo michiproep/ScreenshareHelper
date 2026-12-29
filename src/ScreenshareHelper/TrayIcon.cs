@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -17,8 +18,9 @@ namespace ScreenshareHelper
 
         private readonly Form1 owner;
         private readonly NotifyIcon icon;
-        private readonly ToolStripMenuItem normal, camera, virtualMonitor, setArea, lockWindow, followWindow, areaFrame, mouse, autostart;
+        private readonly ToolStripMenuItem normal, camera, virtualMonitor, setArea, areas, lockWindow, followWindow, areaFrame, mouse, autostart;
         private readonly ToolStripMenuItem installCamera, uninstallCamera, installDriver, uninstallDriver;
+        private string lastArea; // name of the saved area picked or saved last
         private Action balloonAction; // what clicking the current notification does
         private bool driverWarning;
         private Icon warningIcon;
@@ -31,6 +33,7 @@ namespace ScreenshareHelper
             camera = new ToolStripMenuItem("Virtual camera", null, (s, e) => owner.ApplyMode(AppMode.Camera));
             virtualMonitor = new ToolStripMenuItem("Virtual monitor", null, (s, e) => owner.ApplyMode(AppMode.VirtualMonitor));
             setArea = new ToolStripMenuItem("Set area...", null, (s, e) => owner.BeginSetArea());
+            areas = new ToolStripMenuItem("Areas");
             lockWindow = new ToolStripMenuItem("Lock onto active window", null, (s, e) => owner.ToggleWindowLock()) { ShortcutKeyDisplayString = WindowLock.HotkeyText };
             followWindow = new ToolStripMenuItem("Follow active window", null, (s, e) => owner.ToggleFollowing());
             areaFrame = new ToolStripMenuItem("Red frame around the area", null, (s, e) => owner.ShowAreaFrame = !owner.ShowAreaFrame);
@@ -54,7 +57,7 @@ namespace ScreenshareHelper
             menu.Items.AddRange(new ToolStripItem[]
             {
                 normal, camera, virtualMonitor, new ToolStripSeparator(),
-                setArea, lockWindow, followWindow, areaFrame, mouse, new ToolStripSeparator(),
+                setArea, areas, lockWindow, followWindow, areaFrame, mouse, new ToolStripSeparator(),
                 autostart, setup, new ToolStripSeparator(),
                 new ToolStripMenuItem("Exit", null, (s, e) => owner.ExitApp())
             });
@@ -95,6 +98,7 @@ namespace ScreenshareHelper
             normal.Checked = mode == AppMode.Normal;
             camera.Checked = mode == AppMode.Camera;
             virtualMonitor.Checked = mode == AppMode.VirtualMonitor;
+            UpdateAreas();
             lockWindow.Checked = owner.WindowLocked;
             followWindow.Checked = owner.FollowingWindow;
             lockWindow.Enabled = followWindow.Enabled = owner.CanLockWindow;
@@ -117,6 +121,54 @@ namespace ScreenshareHelper
             installDriver.Text = needsRepair ? "Repair virtual monitor driver (Parsec)" : "Install virtual monitor driver (Parsec)";
             installDriver.Enabled = !busy && (needsRepair || !ParsecDriverSetup.IsInstalled);
             uninstallDriver.Enabled = !busy && ParsecDriverSetup.CanUninstall;
+        }
+
+        /// <summary>One entry per saved area of this monitor layout, then the ones to manage them.</summary>
+        private void UpdateAreas()
+        {
+            areas.Enabled = !owner.Busy;
+            // Dispose also removes them from the menu, Clear would not dispose them
+            foreach (var old in areas.DropDownItems.Cast<ToolStripItem>().ToList())
+                old.Dispose();
+
+            var saved = NamedAreas.Current();
+            // only one gets the check mark, even if the same area is saved under several names
+            var active = saved.Where(a => a.area == owner.SharedArea).Select(a => a.name).ToList();
+            var activeName = active.Contains(lastArea) ? lastArea : active.FirstOrDefault();
+            var rename = new ToolStripMenuItem("Rename") { Enabled = saved.Count > 0 };
+            var delete = new ToolStripMenuItem("Delete") { Enabled = saved.Count > 0 };
+            foreach (var (name, area) in saved)
+            {
+                var text = name.Replace("&", "&&");
+                areas.DropDownItems.Add(new ToolStripMenuItem(text, null, (s, e) =>
+                {
+                    lastArea = name;
+                    owner.UseNamedArea(area);
+                }) { Checked = name == activeName });
+                rename.DropDownItems.Add(text, null, (s, e) =>
+                {
+                    if (NamedAreas.AskForName("Rename area", name) is not string newName)
+                        return;
+                    NamedAreas.Rename(name, newName);
+                    if (name == lastArea)
+                        lastArea = newName;
+                });
+                delete.DropDownItems.Add(text, null, (s, e) =>
+                {
+                    if (MessageBox.Show($"Delete the area \"{name}\"?", "ScreenshareHelper", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                        NamedAreas.Delete(name);
+                });
+            }
+            if (saved.Count > 0)
+                areas.DropDownItems.Add(new ToolStripSeparator());
+
+            var current = owner.SharedArea; // a locked window can be saved, too
+            areas.DropDownItems.Add(new ToolStripMenuItem("Save current area as...", null, (s, e) =>
+            {
+                if (NamedAreas.AskForName("Save area") is string name)
+                    NamedAreas.Save(lastArea = name, current);
+            }) { Enabled = current.Width > 0 && current.Height > 0 });
+            areas.DropDownItems.AddRange(new ToolStripItem[] { rename, delete });
         }
 
         public void ShowInfo(string text)

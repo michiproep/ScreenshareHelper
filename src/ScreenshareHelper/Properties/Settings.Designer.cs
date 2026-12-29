@@ -193,6 +193,19 @@ namespace ScreenshareHelper.Properties {
             }
         }
 
+        /// <summary>Areas saved under a name (JSON), see NamedAreas.</summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string NamedAreas {
+            get {
+                return ((string)(this["NamedAreas"]));
+            }
+            set {
+                this["NamedAreas"] = value;
+            }
+        }
+
         /// <summary>Additional process names (separated by ;) that following the active window never switches to, see WindowLock.</summary>
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]

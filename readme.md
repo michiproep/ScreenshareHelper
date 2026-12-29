@@ -39,6 +39,7 @@ The tool has an icon in the notification area (tray); left- or right-click it fo
 
 More in the menu:
 - **Set area...** (or double-click the icon): shows the window so you can place it over the area to share, then click **Set** (or **Cancel**). In camera and virtual monitor mode the window disappears again afterwards and is never visible in the camera or on the virtual monitor.
+- **Areas**: save areas under a name and switch between them, see [Saved areas](#saved-areas).
 - **Lock onto active window** (camera and virtual monitor mode, **Ctrl+Alt+Shift+W**): share a window instead of the fixed area, see [Lock onto a window](#lock-onto-a-window).
 - **Follow active window** (camera and virtual monitor mode): always share the window you are working in, see [Follow the active window](#follow-the-active-window).
 - **Red frame around the area** (virtual monitor mode): turn the frame that marks the shared area on or off.
@@ -46,6 +47,11 @@ More in the menu:
 - **Start with Windows**: start the tool when you log in.
 - **Setup**: install or uninstall the virtual camera and the virtual monitor driver.
 - **Exit**.
+
+### Saved areas
+If you regularly share different areas, e.g. one for PowerPoint and one for coding, save each one under a name: set the area, then choose **Areas** > **Save current area as...** in the tray menu. From then on a click on the name switches to it, without changing anything in your meeting tool. The menu also has entries to rename and delete areas.
+
+The saved areas work in all modes, but each monitor setup has its own ones. Picking one ends locking onto a window and following. In normal mode the shared window gets the size of the area, and it moves there too unless you have put it somewhere else. If a window is locked, **Save current area as...** saves its current position and size.
 
 ### Lock onto a window
 In camera and virtual monitor mode you can temporarily share a single window instead of the fixed area, without changing anything in your meeting tool. Press **Ctrl+Alt+Shift+W** (or use **Lock onto active window** in the tray menu):
