@@ -28,7 +28,8 @@ To update, close the tool and unzip the new version into the same folder: your s
 
 >I also pinned a link to the tool to my taskbar. This way, it's a single click for to get it up and running since it remembers it's last position and it's last capture area.
 
-You can actually move the tool to another screen (if you wish and got one) - once you set the capture area with the set-button. This way you can actually see what's happening 
+You can actually move the tool to another screen (if you wish and got one) - once you set the capture area with the set-button. This way you can actually see what's happening.
+If the window overlaps the capture area, it goes behind the other windows as soon as you click somewhere else. Where it is still visible there, the picture stays gray. Otherwise it would show itself over and over again. 
 
 ## Tray icon & modes
 The tool has an icon in the notification area (tray); left- or right-click it for the menu. The menu switches between three modes; the tool remembers the mode and starts in it next time:
