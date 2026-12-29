@@ -2,7 +2,6 @@
 using ScreenshareHelper.Properties;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -120,22 +119,17 @@ namespace ScreenshareHelper
             {
                 //nothing to do
             }
-            if(p != null && p.MainWindowHandle != IntPtr.Zero)
+            if (p != null && p.MainWindowHandle != IntPtr.Zero && TryGetWindowBounds(p.MainWindowHandle, out var bounds))
             {
-                if(GetWindowRect(p.MainWindowHandle, out RECT r))
-                {
-                    r = GetWindowBounds(p.MainWindowHandle);
-                    Settings.Default.CaptureLocation = new System.Drawing.Point(r.left, r.top);
-                    Settings.Default.CaptureSize = new System.Drawing.Size(r.right -r.left, r.bottom -r.top);
-                    Settings.Default.Save();
-                }
+                Settings.Default.CaptureLocation = bounds.Location;
+                Settings.Default.CaptureSize = bounds.Size;
+                Settings.Default.Save();
             }
         }
 
         private static void SnapToProcess(string process)
         {
             //find process
-            var tmp = System.Diagnostics.Process.GetProcesses();
             var p = System.Diagnostics.Process.GetProcessesByName(process).FirstOrDefault();
             if (p != null)
                 SnapToProcess(p.Id);
@@ -153,30 +147,20 @@ namespace ScreenshareHelper
             public int bottom;
         }
 
-        [DllImport("user32.dll", SetLastError = true)]
-        static extern bool GetWindowRect(IntPtr hWnd, out RECT Rect);
-
         [DllImport("dwmapi.dll")]
-        static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, IntPtr pvAttribute, int cbAttribute);
+        static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
 
-        public static RECT GetWindowBounds(IntPtr handle)
+        private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+        /// <summary>
+        /// Visible bounds of a window without the invisible resize borders that GetWindowRect includes.
+        /// Always physical pixels like the capture coordinates, whatever the DPI scaling of its monitor.
+        /// </summary>
+        public static bool TryGetWindowBounds(IntPtr handle, out System.Drawing.Rectangle bounds)
         {
-            RECT rect;
-            if (Environment.OSVersion.Version.Major < 6)
-            {
-                //Is Below Vista (exclusive)
-                if (!GetWindowRect(handle, out rect))
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
-                return rect;
-            }
-            //Vista (inclusive) and above will include shadows in GetWindowRect.
-            IntPtr ptrFrame = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(RECT)));
-            int ret = DwmGetWindowAttribute(handle, /*(int)DWMWA.EXTENDED_FRAME_BOUNDS*/ 9, ptrFrame, Marshal.SizeOf(typeof(RECT)));
-            if (ret != 0)
-                throw new Win32Exception(ret);
-            rect = (RECT)Marshal.PtrToStructure(ptrFrame, typeof(RECT));
-            Marshal.FreeHGlobal(ptrFrame);
-            return rect;
+            bool ok = DwmGetWindowAttribute(handle, DWMWA_EXTENDED_FRAME_BOUNDS, out var rect, Marshal.SizeOf<RECT>()) == 0;
+            bounds = ok ? System.Drawing.Rectangle.FromLTRB(rect.left, rect.top, rect.right, rect.bottom) : System.Drawing.Rectangle.Empty;
+            return ok;
         }
 
         #endregion

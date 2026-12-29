@@ -5,15 +5,12 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 
 ## Bugs / Robustness
 - [ ] 🟡 **Mouse pointer offset**: `CopyMousePointer` ignores the cursor hotspot (I-beam, hand, resize cursors appear shifted) and uses a hard-coded border offset. Use `GetIconInfo` for the hotspot and compute the offset from the actual capture origin; check with per-monitor DPI.
-- [ ] 🟡 **SnapToProcess error handling**: `GetWindowBounds` can throw `Win32Exception` (crash at startup), leaks the `AllocHGlobal` buffer on error, and has dead code (`var tmp = GetProcesses()`, redundant `GetWindowRect`). Use `out RECT` overload of `DwmGetWindowAttribute`, handle failures gracefully.
 - [ ] 🟢 **Silent catch blocks** in `paint` / `UpdateSizeDisplay`: at least `Debug.WriteLine` so problems are visible during development.
 - [ ] 🟢 **Mixed-DPI multi-monitor setups**: verify capture coordinates when window and capture area are on monitors with different scaling.
 
 ## Features
 - [ ] 🔴 **#4 Bring snapped process to front** when using `-n`/`-i` (open GitHub issue).
-- [ ] 🟡 **Follow window**: optionally keep tracking the snapped process window when it moves/resizes (instead of a one-time snap).
 - [ ] 🟡 **Visible capture border**: show a thin frame around the capture area (not captured itself) so you can see what is shared. Done for the virtual monitor area (`AreaFrameForm`), could be reused for the normal capture area.
-- [ ] 🟡 **Global hotkey** to (re)set the capture area or toggle mouse mirroring without focusing the window.
 - [ ] 🟡 **Capture follow-ups**: DXGI only captures the monitor under the area center (no areas spanning two monitors) and ignore rotated monitors; double-buffered staging texture to cut the ~5 ms readback stall; WinForms timer caps at ~20–30 ticks/s.
 - [ ] 🟡 **Virtual camera follow-ups**: feedback from the pre-release (Teams image quality, other apps); code signing for the camera DLL.
 - [ ] 🟡 **Virtual monitor follow-ups**: render on the GPU (D3D11 swap chain, the DXGI frame is already a texture) instead of GDI+ scaling on the CPU; exact resolutions via custom modes (`HKLM\SOFTWARE\Parsecdd`, needs admin); silent driver install (`/S`, verify the Parsec signature) instead of running the interactive installer; "give control" in Teams maps to the virtual monitor, not the area; feedback from the pre-release.
@@ -35,6 +32,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
+- [x] Lock onto a window (camera / virtual monitor mode): the shared area follows the active window, global hotkey Ctrl+Alt+Shift+W and tray entry; `GetWindowBounds` can no longer throw or leak (#25)
 - [x] Areas remembered per monitor layout (dock, lid closed, other primary monitor): known layouts restore their areas, a new one keeps them if they still lie on a monitor, otherwise asks to set the area (#23)
 - [x] Tray icon with modes Normal / Virtual camera / Virtual monitor (remembered, no window in camera/vmon mode, "Set area..."), red frame and mouse pointer toggles, Start with Windows, Setup (install/uninstall camera and Parsec driver) (#22)
 - [x] Robust capture: errors are retried instead of a permanent GDI fallback, error message cleared once capture works again; WGC dropped (exe 28 MB → 1.9 MB); CLI reduced to `-n`, `-i`, `--color` (#22)

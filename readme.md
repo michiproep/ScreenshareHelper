@@ -37,11 +37,23 @@ The tool has an icon in the notification area (tray); left- or right-click it fo
 
 More in the menu:
 - **Set area...** (or double-click the icon): shows the window so you can place it over the area to share, then click **Set** (or **Cancel**). In camera and virtual monitor mode the window disappears again afterwards and is never visible in the camera or on the virtual monitor.
+- **Lock onto active window** (camera and virtual monitor mode, **Ctrl+Alt+Shift+W**): share a window instead of the fixed area, see [Lock onto a window](#lock-onto-a-window).
 - **Red frame around the area** (virtual monitor mode): turn the frame that marks the shared area on or off.
 - **Mouse pointer**: draw the mouse pointer into the shared image or not (e.g. Google Meet draws its own).
 - **Start with Windows**: start the tool when you log in.
 - **Setup**: install or uninstall the virtual camera and the virtual monitor driver.
 - **Exit**.
+
+### Lock onto a window
+In camera and virtual monitor mode you can temporarily share a single window instead of the fixed area, without changing anything in your meeting tool. Press **Ctrl+Alt+Shift+W** (or use **Lock onto active window** in the tray menu):
+
+- The shared area jumps to the active window and follows it while you move or resize it. The red frame follows too (virtual monitor mode), and the tray menu shows a check mark.
+- Press the hotkey in another window to switch to that one.
+- Press it again in the locked window to go back to the fixed area. This also happens when the window is closed or minimized, or is no longer visible (e.g. on another virtual desktop).
+
+The fixed area stays as you set it. With the **Auto** resolution the virtual monitor keeps its current resolution while a window is locked.
+
+> **Privacy:** the tool shares the *screen area* of the window, not the window itself. Anything on top of it is shared as well: other windows, menus, notifications, a password manager popup. Only the monitor that shows the center of the window is captured, so a window that spans two monitors is cut off.
 
 ### Different monitor setups
 The areas are remembered per monitor setup (which monitors are connected, their arrangement and resolution). If you use your laptop with different docking stations, or with the lid closed, each setup keeps its own areas and they are restored when you connect to that setup again. On a new setup the tool keeps the last areas if they still lie on a monitor; otherwise it moves them to the primary monitor and asks you to set the area.

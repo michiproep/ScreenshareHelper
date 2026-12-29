@@ -19,6 +19,7 @@ namespace ScreenshareHelper.VirtualMonitor
         private ParsecVirtualDisplay display;
         private Rectangle area;
         private Size? resolution;
+        private Size configuredSize; // area size the monitor resolution was picked for (Auto)
         private ResilientCapture capture = new ResilientCapture();
         private AreaFrameForm areaFrame;
         private long lastBringToTop;
@@ -68,6 +69,7 @@ namespace ScreenshareHelper.VirtualMonitor
         public VirtualMonitorForm(Rectangle area, Size? resolution, ParsecVirtualDisplay display = null)
         {
             this.area = area;
+            configuredSize = area.Size;
             this.resolution = resolution;
             Text = "ScreenshareHelper virtual monitor";
             FormBorderStyle = FormBorderStyle.None;
@@ -107,15 +109,17 @@ namespace ScreenshareHelper.VirtualMonitor
         public bool IsAlive => display != null && display.IsAlive;
 
         /// <summary>Shows another area and/or switches the resolution (with Auto also when the area size changed).</summary>
-        public void SetArea(Rectangle newArea, Size? newResolution)
+        /// <param name="keepAutoResolution">Don't adapt an Auto resolution to the area size: it changes all the time while following a window.</param>
+        public void SetArea(Rectangle newArea, Size? newResolution, bool keepAutoResolution = false)
         {
-            bool reconfigure = newResolution != resolution || (!newResolution.HasValue && newArea.Size != area.Size);
+            bool reconfigure = newResolution != resolution || (!newResolution.HasValue && !keepAutoResolution && newArea.Size != configuredSize);
             area = newArea;
             resolution = newResolution;
             areaFrame?.SetArea(area);
             if (reconfigure && display != null)
             {
                 display.Configure(area.Size, resolution);
+                configuredSize = area.Size;
                 Bounds = display.Bounds;
             }
             Invalidate();

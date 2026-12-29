@@ -34,6 +34,8 @@ namespace ScreenshareHelper
         private bool exiting;
         private bool busy; // installer running
         private IntPtr windowBeforeSetArea;
+        private readonly WindowLock windowLock = new WindowLock();
+        private bool hotkeyWarningShown;
 
         public Form1()
         {
@@ -65,6 +67,8 @@ namespace ScreenshareHelper
             if (comboVirtualMonitorResolution.SelectedIndex < 0)
                 comboVirtualMonitorResolution.SelectedItem = "1920x1080";
             this.SizeChanged += Form1_SizeChanged;
+            windowLock.AreaChanged += ApplySharedArea;
+            windowLock.HotkeyPressed += WindowLock_HotkeyPressed;
         }
 
         public AppMode Mode => mode;
@@ -185,7 +189,7 @@ namespace ScreenshareHelper
             if (!(Mirroring || virtualCamera != null) || closing || capture == null)
                 return;
 
-            var area = new Rectangle(Settings.Default.CaptureLocation, Settings.Default.CaptureSize);
+            var area = SharedArea;
             if (area.Width <= 0 || area.Height <= 0)
                 return;
 
@@ -307,6 +311,8 @@ namespace ScreenshareHelper
                 newMode = AppMode.Normal;
             }
 
+            if (newMode != mode)
+                windowLock.Release();
             mode = newMode;
             Settings.Default.Mode = mode.ToString();
             Settings.Default.Save();
@@ -328,13 +334,72 @@ namespace ScreenshareHelper
                 if (mode == AppMode.VirtualMonitor && !ShowVirtualMonitor())
                     BeginSetArea();
             }
+            // only where it does something, other apps can use the keys otherwise
+            if (!windowLock.Enable(mode != AppMode.Normal) && !hotkeyWarningShown)
+            {
+                hotkeyWarningShown = true;
+                tray?.ShowInfo($"{WindowLock.HotkeyText} is already used by another app. You can lock onto a window in this menu instead.");
+            }
             UpdateControlsVisibility();
             Invalidate();
         }
 
+        #region Window lock
+        /// <summary>The area to share: the locked window, otherwise the fixed area of the current mode from the settings.</summary>
+        private Rectangle SharedArea => windowLock.IsLocked ? windowLock.Area
+            : mode == AppMode.VirtualMonitor ? new Rectangle(Settings.Default.VirtualMonitorLocation, Settings.Default.VirtualMonitorSize)
+            : new Rectangle(Settings.Default.CaptureLocation, Settings.Default.CaptureSize);
+
+        public bool WindowLocked => windowLock.IsLocked;
+
+        /// <summary>
+        /// Not in normal mode: there the window has the size of the area, so the shared window would keep resizing.
+        /// Not during "Set area" either.
+        /// </summary>
+        public bool CanLockWindow => mode != AppMode.Normal && !busy && !Visible && !closing;
+
+        /// <summary>Tray menu: locks onto the last active window or goes back to the fixed area.</summary>
+        public void ToggleWindowLock()
+        {
+            if (!CanLockWindow)
+                return;
+            if (windowLock.IsLocked)
+                windowLock.Release();
+            else if (!windowLock.LockLastActiveWindow())
+                tray?.ShowInfo("There is no active window to lock onto.");
+            ApplySharedArea();
+        }
+
+        private void WindowLock_HotkeyPressed()
+        {
+            if (!CanLockWindow)
+                return;
+            if (!windowLock.ToggleActiveWindow())
+                tray?.ShowInfo("The active window can't be shared.");
+            ApplySharedArea();
+        }
+
+        /// <summary>Shows the current <see cref="SharedArea"/> after the lock changed or the locked window moved.</summary>
+        private void ApplySharedArea()
+        {
+            if (closing)
+                return;
+            if (SharedArea.Width <= 0 || SharedArea.Height <= 0)
+                BeginSetArea(); // the window is gone and there is no fixed area yet
+            else if (virtualMonitor != null) // otherwise the watchdog re-creates it with this area
+                ShowVirtualMonitor(quiet: true);
+            // camera: the capture reads the area on every frame
+        }
+        #endregion
+
         /// <summary>Shows the window to place it over the area to share (normal mode: just brings it to the front).</summary>
         public void BeginSetArea()
         {
+            if (windowLock.IsLocked)
+            {
+                windowLock.Release();
+                ApplySharedArea();
+            }
             if (mode != AppMode.Normal)
             {
                 var area = mode == AppMode.Camera
@@ -602,16 +667,16 @@ namespace ScreenshareHelper
         /// <summary>Adds the virtual monitor (or updates its area) showing the virtual monitor area. False if there is none.</summary>
         private bool ShowVirtualMonitor(bool quiet = false)
         {
-            var area = new Rectangle(Settings.Default.VirtualMonitorLocation, Settings.Default.VirtualMonitorSize);
+            var area = SharedArea;
             if (area.Width <= 0 || area.Height <= 0)
                 return false;
             var resolution = VirtualMonitorForm.ParseResolution(Settings.Default.VirtualMonitorResolution);
             if (virtualMonitor != null)
             {
-                virtualMonitor.SetArea(area, resolution);
+                virtualMonitor.SetArea(area, resolution, keepAutoResolution: windowLock.IsLocked);
                 return true;
             }
-            // the watchdog is re-creating it right now (from the settings, so it gets this area too); a second one
+            // the watchdog is re-creating it right now (with SharedArea, so it gets this area too); a second one
             // would race with it: the driver numbers the monitors from 0, a pending removal could hit the new one
             if (watchdogBusy)
                 return true;
@@ -673,7 +738,7 @@ namespace ScreenshareHelper
                 if (closing || mode != AppMode.VirtualMonitor || virtualMonitor != null)
                     return;
 
-                var area = new Rectangle(Settings.Default.VirtualMonitorLocation, Settings.Default.VirtualMonitorSize);
+                var area = SharedArea;
                 if (area.Width <= 0 || area.Height <= 0)
                     return;
                 var resolution = VirtualMonitorForm.ParseResolution(Settings.Default.VirtualMonitorResolution);
@@ -692,11 +757,11 @@ namespace ScreenshareHelper
                 repairOffered = false;
                 tray?.SetDriverWarning(false);
 
-                // "Set" or the resolution drop-down may have changed the settings meanwhile
-                var latestArea = new Rectangle(Settings.Default.VirtualMonitorLocation, Settings.Default.VirtualMonitorSize);
+                // "Set", the resolution drop-down or the window lock may have changed them meanwhile
+                var latestArea = SharedArea;
                 var latestResolution = VirtualMonitorForm.ParseResolution(Settings.Default.VirtualMonitorResolution);
                 if (latestArea != area || latestResolution != resolution)
-                    form.SetArea(latestArea, latestResolution);
+                    form.SetArea(latestArea, latestResolution, keepAutoResolution: windowLock.IsLocked);
             }
             catch (Exception ex)
             {
@@ -888,6 +953,7 @@ namespace ScreenshareHelper
             captureTimer.Stop();
             virtualMonitorWatchdog.Stop();
             layoutSettleTimer.Stop();
+            windowLock.Dispose();
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
             closingVirtualMonitor = virtualMonitor;
             virtualMonitor?.Close();
