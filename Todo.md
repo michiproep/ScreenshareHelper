@@ -5,6 +5,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 
 ## Bugs / Robustness
 - [ ] 🟡 **Mouse pointer offset**: `CopyMousePointer` ignores the cursor hotspot (I-beam, hand, resize cursors appear shifted) and uses a hard-coded border offset. Use `GetIconInfo` for the hotspot and compute the offset from the actual capture origin; check with per-monitor DPI.
+- [ ] 🟡 **Settings lost after an update**: user settings are stored per exe location and version (`%LOCALAPPDATA%\ScreenshareHelper\…_Url_<hash>\<version>\user.config`) and `Settings.Default.Upgrade()` is never called, so every new version or download folder starts with empty settings (areas, mode, and the privacy-relevant ignore list for following the active window, #28). Call `Upgrade()` once after a version change (flag setting), and consider a fixed settings location.
 - [ ] 🟢 **Silent catch blocks** in `paint` / `UpdateSizeDisplay`: at least `Debug.WriteLine` so problems are visible during development.
 - [ ] 🟢 **Mixed-DPI multi-monitor setups**: verify capture coordinates when window and capture area are on monitors with different scaling.
 
