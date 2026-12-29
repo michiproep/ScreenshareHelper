@@ -32,7 +32,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
-- [x] Follow the active window (opt-in, camera / virtual monitor mode): switches after 400 ms, ignores meeting apps, the shell and the apps in `FollowIgnoredApps` (#25)
+- [x] Follow the active window (opt-in, camera / virtual monitor mode): switches after 400 ms, ignores meeting apps, password managers, the shell and the apps in `FollowIgnoredApps` (#25)
 - [x] Lock onto a window (camera / virtual monitor mode): the shared area follows the active window, global hotkey Ctrl+Alt+Shift+W and tray entry; `GetWindowBounds` can no longer throw or leak (#25)
 - [x] Areas remembered per monitor layout (dock, lid closed, other primary monitor): known layouts restore their areas, a new one keeps them if they still lie on a monitor, otherwise asks to set the area (#23)
 - [x] Tray icon with modes Normal / Virtual camera / Virtual monitor (remembered, no window in camera/vmon mode, "Set area..."), red frame and mouse pointer toggles, Start with Windows, Setup (install/uninstall camera and Parsec driver) (#22)

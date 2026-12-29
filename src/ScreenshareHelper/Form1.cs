@@ -69,6 +69,7 @@ namespace ScreenshareHelper
             this.SizeChanged += Form1_SizeChanged;
             windowLock.AreaChanged += ApplySharedArea;
             windowLock.HotkeyPressed += WindowLock_HotkeyPressed;
+            windowLock.FollowPaused = () => busy; // don't share the installer
         }
 
         public AppMode Mode => mode;
@@ -361,7 +362,7 @@ namespace ScreenshareHelper
         /// </summary>
         public bool CanLockWindow => mode != AppMode.Normal && !busy && !Visible && !closing;
 
-        /// <summary>Tray menu: locks onto the last active window (also while following) or goes back to the fixed area.</summary>
+        /// <summary>Tray menu: locks onto the last active window (while following: stays on the followed one) or goes back to the fixed area.</summary>
         public void ToggleWindowLock()
         {
             if (!CanLockWindow)
@@ -369,7 +370,7 @@ namespace ScreenshareHelper
             if (WindowLocked)
                 windowLock.Release();
             else if (!windowLock.LockLastActiveWindow())
-                tray?.ShowInfo("There is no active window to lock onto.");
+                tray?.ShowInfo("There is no window to lock onto.");
             ApplySharedArea();
         }
 

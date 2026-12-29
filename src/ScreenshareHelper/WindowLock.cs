@@ -26,9 +26,14 @@ namespace ScreenshareHelper
 
         /// <summary>
         /// Following never switches to these processes: meeting apps would show themselves (endless mirror), and the
-        /// Windows password prompt is nobody's business. Users can add more in <see cref="Settings.FollowIgnoredApps"/>.
+        /// Windows password prompt and password managers are nobody's business.
+        /// Users can add more in <see cref="Settings.FollowIgnoredApps"/>.
         /// </summary>
-        private static readonly string[] IgnoredApps = { "ms-teams", "Teams", "Zoom", "CiscoCollabHost", "webexmta", "atmgr", "CredentialUIBroker" };
+        private static readonly string[] IgnoredApps =
+        {
+            "ms-teams", "Teams", "Zoom", "CiscoCollabHost", "webexmta", "atmgr",
+            "CredentialUIBroker", "KeePass", "KeePassXC", "1Password", "Bitwarden", "LastPass"
+        };
 
         private readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = CheckIntervalMs };
         private readonly System.Windows.Forms.Timer followTimer = new System.Windows.Forms.Timer { Interval = FollowDelayMs };
@@ -57,32 +62,43 @@ namespace ScreenshareHelper
         /// <summary>Switches to the active window automatically. Also true while nothing is locked (yet).</summary>
         public bool Following { get; private set; }
 
+        /// <summary>While this returns true, following keeps the current window; afterwards it goes on with the active one.</summary>
+        public Func<bool> FollowPaused { get; set; } = () => false;
+
         /// <summary>Visible bounds of the locked window (physical pixels), clipped to its monitor. Empty if not locked.</summary>
         public Rectangle Area { get; private set; }
 
         /// <summary>
-        /// Locks onto the active window, or releases the lock if that is the locked one already. Ends following.
+        /// For the hotkey: locks onto the active window, or releases the lock if that is the locked one already.
+        /// While following it always goes back to the fixed area: the active window may be an ignored app.
         /// False if the active window can't be shared (desktop, taskbar, our own windows, ...); the lock stays as it is.
         /// </summary>
         public bool ToggleActiveWindow()
         {
+            if (Following)
+            {
+                Release();
+                return true;
+            }
             var active = FindShareable(GetForegroundWindow());
             if (active == IntPtr.Zero)
                 return false;
             if (active != window)
-            {
-                Following = false;
                 return Lock(active);
-            }
             Release();
             return true;
         }
 
-        /// <summary>For the tray menu: locks onto the window that was active before the menu was opened. Ends following.</summary>
+        /// <summary>
+        /// For the tray menu: locks onto the window that was active before the menu was opened.
+        /// While following it stays on the followed window instead (false if there is none) and ends following.
+        /// </summary>
         public bool LockLastActiveWindow()
         {
-            Following = false;
-            return Lock(lastActiveWindow);
+            if (!Following)
+                return Lock(lastActiveWindow);
+            Following = false; // not the last active window, that may be an ignored app
+            return IsLocked;
         }
 
         /// <summary>Follows the active window, starting with the one that was active before the tray menu was opened.</summary>
@@ -95,6 +111,8 @@ namespace ScreenshareHelper
 
         private void FollowActiveWindow()
         {
+            if (Following && FollowPaused())
+                return; // the timer keeps running and tries again
             followTimer.Stop();
             if (!Following)
                 return;

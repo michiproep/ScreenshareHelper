@@ -59,7 +59,7 @@ The fixed area stays as you set it. With the **Auto** resolution the virtual mon
 ### Follow the active window
 If you jump between several windows, turn on **Follow active window** in the tray menu (camera and virtual monitor mode). The shared area then switches to whatever app window you activate, after a short delay so that flipping through windows with Alt+Tab doesn't show them all. Dialogs belong to their main window and don't change the area.
 
-- Meeting apps (Teams, Zoom, Webex), the taskbar, the Start menu and the like are ignored: the last window stays shared while you use them.
+- Meeting apps (Teams, Zoom, Webex), password managers (KeePass, KeePassXC, 1Password, Bitwarden, LastPass), the taskbar, the Start menu and the like are ignored: the last window stays shared while you use them.
 - **Ctrl+Alt+Shift+W** ends following and goes back to the fixed area; **Lock onto active window** in the tray menu ends it and stays on the window.
 - When the window is closed or minimized, the fixed area is shown until you activate another one.
 - Following is always off after starting the tool or switching the mode.
@@ -67,7 +67,7 @@ If you jump between several windows, turn on **Follow active window** in the tra
 > **Privacy:** every other window you click on is shared, e.g. your mail. Add apps that should never be shared to the ignore list: close the tool, open `user.config` (in a subfolder of `%LOCALAPPDATA%\ScreenshareHelper`) and add their process names, separated by `;`, to the settings that are already there. If you join meetings in the browser, add the browser too. Ignored windows are still visible if they lie on top of the shared one, see the note above.
 > ```xml
 > <setting name="FollowIgnoredApps" serializeAs="String">
->     <value>OUTLOOK;KeePassXC</value>
+>     <value>OUTLOOK;msedge</value>
 > </setting>
 > ```
 
