@@ -38,6 +38,7 @@ The tool has an icon in the notification area (tray); left- or right-click it fo
 More in the menu:
 - **Set area...** (or double-click the icon): shows the window so you can place it over the area to share, then click **Set** (or **Cancel**). In camera and virtual monitor mode the window disappears again afterwards and is never visible in the camera or on the virtual monitor.
 - **Lock onto active window** (camera and virtual monitor mode, **Ctrl+Alt+Shift+W**): share a window instead of the fixed area, see [Lock onto a window](#lock-onto-a-window).
+- **Follow active window** (camera and virtual monitor mode): always share the window you are working in, see [Follow the active window](#follow-the-active-window).
 - **Red frame around the area** (virtual monitor mode): turn the frame that marks the shared area on or off.
 - **Mouse pointer**: draw the mouse pointer into the shared image or not (e.g. Google Meet draws its own).
 - **Start with Windows**: start the tool when you log in.
@@ -54,6 +55,21 @@ In camera and virtual monitor mode you can temporarily share a single window ins
 The fixed area stays as you set it. With the **Auto** resolution the virtual monitor keeps its current resolution while a window is locked.
 
 > **Privacy:** the tool shares the *screen area* of the window, not the window itself. Anything on top of it is shared as well: other windows, menus, notifications, a password manager popup. Only the monitor that shows the center of the window is captured, so a window that spans two monitors is cut off.
+
+### Follow the active window
+If you jump between several windows, turn on **Follow active window** in the tray menu (camera and virtual monitor mode). The shared area then switches to whatever app window you activate, after a short delay so that flipping through windows with Alt+Tab doesn't show them all. Dialogs belong to their main window and don't change the area.
+
+- Meeting apps (Teams, Zoom, Webex), the taskbar, the Start menu and the like are ignored: the last window stays shared while you use them.
+- **Ctrl+Alt+Shift+W** ends following and goes back to the fixed area; **Lock onto active window** in the tray menu ends it and stays on the window.
+- When the window is closed or minimized, the fixed area is shown until you activate another one.
+- Following is always off after starting the tool or switching the mode.
+
+> **Privacy:** every other window you click on is shared, e.g. your mail. Add apps that should never be shared to the ignore list: close the tool, open `user.config` (in a subfolder of `%LOCALAPPDATA%\ScreenshareHelper`) and add their process names, separated by `;`, to the settings that are already there. If you join meetings in the browser, add the browser too. Ignored windows are still visible if they lie on top of the shared one, see the note above.
+> ```xml
+> <setting name="FollowIgnoredApps" serializeAs="String">
+>     <value>OUTLOOK;KeePassXC</value>
+> </setting>
+> ```
 
 ### Different monitor setups
 The areas are remembered per monitor setup (which monitors are connected, their arrangement and resolution). If you use your laptop with different docking stations, or with the lid closed, each setup keeps its own areas and they are restored when you connect to that setup again. On a new setup the tool keeps the last areas if they still lie on a monitor; otherwise it moves them to the primary monitor and asks you to set the area.
