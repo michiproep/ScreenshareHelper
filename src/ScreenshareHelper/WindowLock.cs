@@ -22,7 +22,7 @@ namespace ScreenshareHelper
 
         private readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = CheckIntervalMs };
         private readonly WinEventProc winEventProc; // keeps the delegate alive while the hooks use it
-        private readonly IntPtr foregroundHook;
+        private IntPtr foregroundHook;
         private IntPtr[] windowHooks = Array.Empty<IntPtr>();
         private IntPtr window;
         private IntPtr lastActiveWindow;
@@ -38,9 +38,6 @@ namespace ScreenshareHelper
             CreateHandle(new CreateParams { Parent = HWND_MESSAGE });
             winEventProc = OnWinEvent;
             updateTimer.Tick += (s, e) => UpdateArea();
-            // the tray menu takes the focus, so remember which window was active before
-            foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, winEventProc, 0, 0, WINEVENT_SKIPOWNPROCESS);
-            lastActiveWindow = FindShareable(GetForegroundWindow());
         }
 
         public bool IsLocked => window != IntPtr.Zero;
@@ -80,6 +77,8 @@ namespace ScreenshareHelper
                 SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, winEventProc, process, thread, 0),
                 SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, IntPtr.Zero, winEventProc, process, thread, 0),
                 SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZESTART, IntPtr.Zero, winEventProc, process, thread, 0),
+                // another virtual desktop; for all processes, because it is the shell that cloaks the window
+                SetWinEventHook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_CLOAKED, IntPtr.Zero, winEventProc, 0, 0, 0),
             };
             updateTimer.Interval = CheckIntervalMs;
             updateTimer.Start();
@@ -112,7 +111,7 @@ namespace ScreenshareHelper
 
             if (hwnd != window || !IsLocked)
                 return;
-            if (eventType is EVENT_OBJECT_DESTROY or EVENT_SYSTEM_MINIMIZESTART)
+            if (eventType is EVENT_OBJECT_DESTROY or EVENT_OBJECT_HIDE or EVENT_SYSTEM_MINIMIZESTART or EVENT_OBJECT_CLOAKED)
             {
                 // right away: whatever is behind the window would be shared otherwise
                 Release();
@@ -140,8 +139,13 @@ namespace ScreenshareHelper
             var root = GetAncestor(hwnd, GA_ROOT);
             // not GA_ROOTOWNER: it only finds the owner of WS_POPUP windows, e.g. not of WinForms dialogs
             var main = root;
-            for (var owner = GetWindow(main, GW_OWNER); owner != IntPtr.Zero; owner = GetWindow(main, GW_OWNER))
+            while ((GetWindowLong(main, GWL_EXSTYLE) & WS_EX_APPWINDOW) == 0) // owned, but a window of its own (like Alt+Tab)
+            {
+                var owner = GetWindow(main, GW_OWNER);
+                if (owner == IntPtr.Zero)
+                    break;
                 main = owner;
+            }
             if (TryGetArea(main, out _))
                 return main;
             // some apps own their windows by an invisible one
@@ -182,9 +186,25 @@ namespace ScreenshareHelper
         }
 
         #region Hotkey
-        /// <summary>Registers or unregisters the global hotkey. False if another app uses it already.</summary>
-        public bool EnableHotkey(bool enable)
+        /// <summary>
+        /// Registers or unregisters the global hotkey and starts or stops watching the active window.
+        /// False if another app uses the hotkey already; the tray menu works anyway.
+        /// </summary>
+        public bool Enable(bool enable)
         {
+            if (enable && foregroundHook == IntPtr.Zero)
+            {
+                // the tray menu takes the focus, so remember which window was active before
+                foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, winEventProc, 0, 0, WINEVENT_SKIPOWNPROCESS);
+                lastActiveWindow = FindShareable(GetForegroundWindow());
+            }
+            else if (!enable && foregroundHook != IntPtr.Zero)
+            {
+                UnhookWinEvent(foregroundHook);
+                foregroundHook = IntPtr.Zero;
+                lastActiveWindow = IntPtr.Zero;
+            }
+
             if (enable && !hotkeyRegistered)
                 hotkeyRegistered = RegisterHotKey(Handle, HotkeyId, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, (uint)Keys.W);
             else if (!enable && hotkeyRegistered)
@@ -205,8 +225,7 @@ namespace ScreenshareHelper
         {
             Release();
             updateTimer.Dispose();
-            UnhookWinEvent(foregroundHook);
-            EnableHotkey(false);
+            Enable(false);
             DestroyHandle();
         }
 
@@ -224,6 +243,7 @@ namespace ScreenshareHelper
         private const uint EVENT_OBJECT_DESTROY = 0x8001;
         private const uint EVENT_OBJECT_HIDE = 0x8003;
         private const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
+        private const uint EVENT_OBJECT_CLOAKED = 0x8017;
         private const uint WINEVENT_SKIPOWNPROCESS = 0x2;
         private const int OBJID_WINDOW = 0;
 

@@ -35,6 +35,7 @@ namespace ScreenshareHelper
         private bool busy; // installer running
         private IntPtr windowBeforeSetArea;
         private readonly WindowLock windowLock = new WindowLock();
+        private bool hotkeyWarningShown;
 
         public Form1()
         {
@@ -334,8 +335,11 @@ namespace ScreenshareHelper
                     BeginSetArea();
             }
             // only where it does something, other apps can use the keys otherwise
-            if (!windowLock.EnableHotkey(mode != AppMode.Normal))
+            if (!windowLock.Enable(mode != AppMode.Normal) && !hotkeyWarningShown)
+            {
+                hotkeyWarningShown = true;
                 tray?.ShowInfo($"{WindowLock.HotkeyText} is already used by another app. You can lock onto a window in this menu instead.");
+            }
             UpdateControlsVisibility();
             Invalidate();
         }
@@ -672,7 +676,7 @@ namespace ScreenshareHelper
                 virtualMonitor.SetArea(area, resolution, keepAutoResolution: windowLock.IsLocked);
                 return true;
             }
-            // the watchdog is re-creating it right now (from the settings, so it gets this area too); a second one
+            // the watchdog is re-creating it right now (with SharedArea, so it gets this area too); a second one
             // would race with it: the driver numbers the monitors from 0, a pending removal could hit the new one
             if (watchdogBusy)
                 return true;
