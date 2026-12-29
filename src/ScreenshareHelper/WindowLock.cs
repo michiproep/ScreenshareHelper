@@ -1,16 +1,19 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
+using ScreenshareHelper.Properties;
 using ScreenshareHelper.VirtualMonitor;
 
 namespace ScreenshareHelper
 {
     /// <summary>
     /// Locks the shared area onto a window: <see cref="Area"/> follows it while it moves or resizes, until it is released,
-    /// closed or minimised. Also owns the global hotkey. The area is temporary and never written to the settings.
+    /// closed or minimised. With <see cref="Following"/> it switches to whatever app window becomes active.
+    /// Also owns the global hotkey. The area is temporary and never written to the settings.
     /// What is captured is the screen area of the window, so anything lying on top of it is shared as well.
     /// </summary>
     internal sealed class WindowLock : NativeWindow, IDisposable
@@ -19,8 +22,21 @@ namespace ScreenshareHelper
 
         private const int UpdateIntervalMs = 100; // at most 10 updates/s while the window is dragged
         private const int CheckIntervalMs = 1000; // safety net in case an event got lost
+        private const int FollowDelayMs = 400; // don't switch while flipping through windows with Alt+Tab
+
+        /// <summary>
+        /// Following never switches to these processes: meeting apps would show themselves (endless mirror), and the
+        /// Windows password prompt and password managers are nobody's business.
+        /// Users can add more in <see cref="Settings.FollowIgnoredApps"/>.
+        /// </summary>
+        private static readonly string[] IgnoredApps =
+        {
+            "ms-teams", "Teams", "Zoom", "CiscoCollabHost", "webexmta", "atmgr",
+            "CredentialUIBroker", "KeePass", "KeePassXC", "1Password", "Bitwarden", "LastPass"
+        };
 
         private readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = CheckIntervalMs };
+        private readonly System.Windows.Forms.Timer followTimer = new System.Windows.Forms.Timer { Interval = FollowDelayMs };
         private readonly WinEventProc winEventProc; // keeps the delegate alive while the hooks use it
         private IntPtr foregroundHook;
         private IntPtr[] windowHooks = Array.Empty<IntPtr>();
@@ -38,19 +54,32 @@ namespace ScreenshareHelper
             CreateHandle(new CreateParams { Parent = HWND_MESSAGE });
             winEventProc = OnWinEvent;
             updateTimer.Tick += (s, e) => UpdateArea();
+            followTimer.Tick += (s, e) => FollowActiveWindow();
         }
 
         public bool IsLocked => window != IntPtr.Zero;
+
+        /// <summary>Switches to the active window automatically. Also true while nothing is locked (yet).</summary>
+        public bool Following { get; private set; }
+
+        /// <summary>While this returns true, following keeps the current window; afterwards it goes on with the active one.</summary>
+        public Func<bool> FollowPaused { get; set; } = () => false;
 
         /// <summary>Visible bounds of the locked window (physical pixels), clipped to its monitor. Empty if not locked.</summary>
         public Rectangle Area { get; private set; }
 
         /// <summary>
-        /// Locks onto the active window, or releases the lock if that is the locked one already.
+        /// For the hotkey: locks onto the active window, or releases the lock if that is the locked one already.
+        /// While following it always goes back to the fixed area: the active window may be an ignored app.
         /// False if the active window can't be shared (desktop, taskbar, our own windows, ...); the lock stays as it is.
         /// </summary>
         public bool ToggleActiveWindow()
         {
+            if (Following)
+            {
+                Release();
+                return true;
+            }
             var active = FindShareable(GetForegroundWindow());
             if (active == IntPtr.Zero)
                 return false;
@@ -60,14 +89,67 @@ namespace ScreenshareHelper
             return true;
         }
 
-        /// <summary>For the tray menu: locks onto the window that was active before the menu was opened.</summary>
-        public bool LockLastActiveWindow() => Lock(lastActiveWindow);
+        /// <summary>
+        /// For the tray menu: locks onto the window that was active before the menu was opened.
+        /// While following it stays on the followed window instead (false if there is none) and ends following.
+        /// </summary>
+        public bool LockLastActiveWindow()
+        {
+            if (!Following)
+                return Lock(lastActiveWindow);
+            Following = false; // not the last active window, that may be an ignored app
+            return IsLocked;
+        }
+
+        /// <summary>Follows the active window, starting with the one that was active before the tray menu was opened.</summary>
+        public void StartFollowing()
+        {
+            Following = true;
+            if (!IsIgnored(lastActiveWindow))
+                Lock(lastActiveWindow);
+            followTimer.Start();
+        }
+
+        /// <summary>
+        /// Runs all the time while following, not only after a window was activated: a window that comes back from the
+        /// virtual monitor was active all along. Activating a window restarts the timer, that is the delay.
+        /// </summary>
+        private void FollowActiveWindow()
+        {
+            if (!Following)
+                followTimer.Stop();
+            if (!Following || FollowPaused())
+                return;
+            // an ignored app or no app window at all (taskbar, Start menu, ...): keep showing the last window
+            var active = FindShareable(GetForegroundWindow());
+            if (active == IntPtr.Zero || active == window || IsIgnored(active) || !Lock(active))
+                return;
+            AreaChanged?.Invoke();
+        }
+
+        private static bool IsIgnored(IntPtr hwnd)
+        {
+            GetWindowThreadProcessId(hwnd, out uint processId);
+            string name;
+            try
+            {
+                using var process = Process.GetProcessById((int)processId);
+                name = process.ProcessName;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return true; // already gone
+            }
+            return IgnoredApps
+                .Concat(Settings.Default.FollowIgnoredApps.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .Any(app => string.Equals(name, app.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app[..^4] : app, StringComparison.OrdinalIgnoreCase));
+        }
 
         private bool Lock(IntPtr newWindow)
         {
             if (!TryGetArea(newWindow, out var area))
                 return false;
-            Release();
+            Unlock();
             window = newWindow;
             Area = area;
 
@@ -85,8 +167,14 @@ namespace ScreenshareHelper
             return true;
         }
 
-        /// <summary>Back to the fixed area. Does not raise <see cref="AreaChanged"/>.</summary>
+        /// <summary>Back to the fixed area, also ends following. Does not raise <see cref="AreaChanged"/>.</summary>
         public void Release()
+        {
+            Following = false;
+            Unlock();
+        }
+
+        private void Unlock()
         {
             updateTimer.Stop();
             foreach (var hook in windowHooks)
@@ -106,6 +194,11 @@ namespace ScreenshareHelper
                 var active = FindShareable(hwnd);
                 if (active != IntPtr.Zero)
                     lastActiveWindow = active;
+                if (Following)
+                {
+                    followTimer.Stop();
+                    followTimer.Start();
+                }
                 return;
             }
 
@@ -114,7 +207,7 @@ namespace ScreenshareHelper
             if (eventType is EVENT_OBJECT_DESTROY or EVENT_OBJECT_HIDE or EVENT_SYSTEM_MINIMIZESTART or EVENT_OBJECT_CLOAKED)
             {
                 // right away: whatever is behind the window would be shared otherwise
-                Release();
+                Unlock();
                 AreaChanged?.Invoke();
             }
             else if (updateTimer.Interval != UpdateIntervalMs)
@@ -125,7 +218,7 @@ namespace ScreenshareHelper
         {
             updateTimer.Interval = CheckIntervalMs;
             if (!TryGetArea(window, out var area))
-                Release();
+                Unlock();
             else if (area == Area)
                 return;
             else
@@ -225,6 +318,7 @@ namespace ScreenshareHelper
         {
             Release();
             updateTimer.Dispose();
+            followTimer.Dispose();
             Enable(false);
             DestroyHandle();
         }

@@ -69,6 +69,7 @@ namespace ScreenshareHelper
             this.SizeChanged += Form1_SizeChanged;
             windowLock.AreaChanged += ApplySharedArea;
             windowLock.HotkeyPressed += WindowLock_HotkeyPressed;
+            windowLock.FollowPaused = () => busy; // don't share the installer
         }
 
         public AppMode Mode => mode;
@@ -350,7 +351,10 @@ namespace ScreenshareHelper
             : mode == AppMode.VirtualMonitor ? new Rectangle(Settings.Default.VirtualMonitorLocation, Settings.Default.VirtualMonitorSize)
             : new Rectangle(Settings.Default.CaptureLocation, Settings.Default.CaptureSize);
 
-        public bool WindowLocked => windowLock.IsLocked;
+        /// <summary>Locked onto one window by the user, not just following the active one.</summary>
+        public bool WindowLocked => windowLock.IsLocked && !windowLock.Following;
+
+        public bool FollowingWindow => windowLock.Following;
 
         /// <summary>
         /// Not in normal mode: there the window has the size of the area, so the shared window would keep resizing.
@@ -358,15 +362,27 @@ namespace ScreenshareHelper
         /// </summary>
         public bool CanLockWindow => mode != AppMode.Normal && !busy && !Visible && !closing;
 
-        /// <summary>Tray menu: locks onto the last active window or goes back to the fixed area.</summary>
+        /// <summary>Tray menu: locks onto the last active window (while following: stays on the followed one) or goes back to the fixed area.</summary>
         public void ToggleWindowLock()
         {
             if (!CanLockWindow)
                 return;
-            if (windowLock.IsLocked)
+            if (WindowLocked)
                 windowLock.Release();
             else if (!windowLock.LockLastActiveWindow())
-                tray?.ShowInfo("There is no active window to lock onto.");
+                tray?.ShowInfo("There is no window to lock onto.");
+            ApplySharedArea();
+        }
+
+        /// <summary>Tray menu: starts following the active window or goes back to the fixed area.</summary>
+        public void ToggleFollowing()
+        {
+            if (!CanLockWindow)
+                return;
+            if (windowLock.Following)
+                windowLock.Release();
+            else
+                windowLock.StartFollowing();
             ApplySharedArea();
         }
 
@@ -395,7 +411,7 @@ namespace ScreenshareHelper
         /// <summary>Shows the window to place it over the area to share (normal mode: just brings it to the front).</summary>
         public void BeginSetArea()
         {
-            if (windowLock.IsLocked)
+            if (windowLock.IsLocked || windowLock.Following)
             {
                 windowLock.Release();
                 ApplySharedArea();
