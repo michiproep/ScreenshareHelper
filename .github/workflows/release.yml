@@ -5,6 +5,7 @@ name: Build and Release
 #     The tag is created on the selected branch's HEAD.
 #  2. Push a tag yourself: git tag 0.8.0 && git push origin 0.8.0
 # Versions with a suffix (e.g. -rc.1) are published as pre-release.
+# The build runs right away; publishing waits until the maintainer approves the "release" environment.
 
 on:
   push:
@@ -127,6 +128,8 @@ jobs:
     name: Create GitHub Release
     needs: [version, build]
     runs-on: ubuntu-latest
+    # waits for the maintainer's approval (environment "release": required reviewer, only master and version tags)
+    environment: release
     permissions:
       contents: write
 
