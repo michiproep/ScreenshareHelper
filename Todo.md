@@ -25,7 +25,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 Enable nullable reference types and fix warnings.
 
 ## Repo / Distribution
-- [ ] 🟡 **Issue templates** (bug report / feature request) – gives the Claude triage better input (Windows version, monitor setup, DPI).
+- [ ] 🟡 **Issue templates** (bug report / feature request) – asks for the Windows version, monitor setup and DPI up front.
 - [ ] 🟡 **Dependabot** for GitHub Actions and NuGet packages.
 - [ ] 🟢 **Self-contained build** as additional release asset (no .NET runtime needed, ~70 MB).
 - [ ] 🟢 **winget** package for easy install/update.
@@ -44,5 +44,5 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [x] Virtual camera (Windows 11 x64): native Media Foundation source, one-time setup to Program Files via UAC, built in CI
 - [x] GDI leak in render loop (timer-driven rendering instead of endless paint thread)
 - [x] Modern capture API: DXGI Desktop Duplication with automatic fallback to GDI
-- [x] Claude workspace (`CLAUDE.md`) and automatic issue triage
+- [x] Claude workspace (`CLAUDE.md`); the Claude GitHub workflows (issue triage, @claude, PR review) were removed again, so collaborators can't use the maintainer's Claude token
 - [x] Release workflow: one-click release, version in exe, release notes from commits since the last release

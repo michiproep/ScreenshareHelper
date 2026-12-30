@@ -14,7 +14,7 @@ Small Windows Forms tool (.NET 10, `net10.0-windows`) that mirrors a chosen scre
 - `src/ScreenshareHelper/VirtualMonitor/` – virtual monitor via the separately installed Parsec Virtual Display Driver (IOCTL add/remove/keep-alive ping), `ParsecDriverSetup` runs Parsec's installer/uninstaller, full-screen form showing its own area
 - `src/ScreenshareHelper.VirtualCamera/` – native C++ Media Foundation virtual camera source (COM DLL loaded by the Windows camera service, gets frames from the app via shared memory `Global\ScreenshareHelperVirtualCamera`); not in the .sln, build with MSBuild (`-p:Configuration=Release -p:Platform=x64`), the app copies it to its output if built
 - `src/ScreenshareHelper/Properties/Settings.settings` – user settings (capture area, window position, background color); keep `Settings.Designer.cs` in sync
-- `.github/workflows/` – `build.yml` (CI on push/PR), `release.yml` (publish + GitHub Release on tag), `claude-issue-triage.yml` (Claude comments new issues), `claude.yml` (@claude mentions), `claude-code-review.yml` (PR review)
+- `.github/workflows/` – `build.yml` (CI on push/PR), `release.yml` (publish + GitHub Release on tag)
 
 ## Build & run
 ```
