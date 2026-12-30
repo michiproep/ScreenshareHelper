@@ -382,7 +382,6 @@ namespace ScreenshareHelper
                 if (Location == oldArea.Location)
                     Location = area.Location;
                 Size = area.Size; // it always has the size of the area
-                KeepOffTheArea();
                 SaveWindowPosition(); // the area profile of this monitor layout takes it from the settings
                 Invalidate();
             }
@@ -933,17 +932,6 @@ namespace ScreenshareHelper
             SetWindowPos(this.Handle, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
         }
 
-        /// <summary>
-        /// Normal mode: on top of the area it mirrors, the window would cover what is to be shown. So it goes behind the
-        /// other windows there (see <see cref="OwnWindowMask"/> for what still remains visible of it). Not to the very
-        /// bottom: desktop decoration like the boxes of Fences would lie on top of it until another window is activated.
-        /// </summary>
-        private void KeepOffTheArea()
-        {
-            if (Bounds.IntersectsWith(FixedArea))
-                SetWindowPos(Handle, OwnWindowMask.FindLastAppWindow(this), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); // zero = to the top
-        }
-
         private void RestoreWindowPosition()
         {
             if (Settings.Default.HasSetDefaults)
@@ -998,7 +986,6 @@ namespace ScreenshareHelper
             UpdateSizeBox();
             if (Settings.Default.CaptureSize.Width > 0 && Settings.Default.CaptureSize.Height > 0)
                 Size = Settings.Default.CaptureSize; // show exactly the capture area, whether the window was resized larger or smaller
-            KeepOffTheArea();
 
             UpdateControlsVisibility();
             Invalidate();
