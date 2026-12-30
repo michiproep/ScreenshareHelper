@@ -75,6 +75,7 @@ namespace ScreenshareHelper
         public AppMode Mode => mode;
 
         /// <summary>The window shows the mirrored capture area (normal mode, inactive); otherwise it shows the setup buttons.</summary>
+        private readonly OwnWindowMask ownWindowMask = new OwnWindowMask();
         private bool Mirroring => mode == AppMode.Normal && !isActive;
 
         #region Drag/Move the form
@@ -223,7 +224,8 @@ namespace ScreenshareHelper
                 }
             }
 
-            if (Mirroring && (changed || cursorMoved || errorChanged))
+            bool maskChanged = Mirroring && ownWindowMask.Update(this, area);
+            if (Mirroring && (changed || cursorMoved || errorChanged || maskChanged))
                 Invalidate();
         }
 
@@ -238,6 +240,7 @@ namespace ScreenshareHelper
                     graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
                     graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
                     graphics.DrawImage(frame, rect, rect, GraphicsUnit.Pixel);
+                    ownWindowMask.Draw(graphics);
                     graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
                 }
                 if (Program.CopyMouse)
@@ -347,9 +350,44 @@ namespace ScreenshareHelper
 
         #region Window lock
         /// <summary>The area to share: the locked window, otherwise the fixed area of the current mode from the settings.</summary>
-        private Rectangle SharedArea => windowLock.IsLocked ? windowLock.Area
-            : mode == AppMode.VirtualMonitor ? new Rectangle(Settings.Default.VirtualMonitorLocation, Settings.Default.VirtualMonitorSize)
+        internal Rectangle SharedArea => windowLock.IsLocked ? windowLock.Area : FixedArea;
+
+        /// <summary>The fixed area of the current mode; the virtual monitor has its own.</summary>
+        internal Rectangle FixedArea => mode == AppMode.VirtualMonitor
+            ? new Rectangle(Settings.Default.VirtualMonitorLocation, Settings.Default.VirtualMonitorSize)
             : new Rectangle(Settings.Default.CaptureLocation, Settings.Default.CaptureSize);
+
+        /// <summary>Makes a saved area the fixed area of the current mode and shows it.</summary>
+        internal void UseNamedArea(Rectangle area)
+        {
+            if (busy || closing)
+                return;
+            windowLock.Release();
+            var oldArea = FixedArea;
+            if (mode == AppMode.VirtualMonitor)
+            {
+                Settings.Default.VirtualMonitorLocation = area.Location;
+                Settings.Default.VirtualMonitorSize = area.Size;
+            }
+            else
+            {
+                Settings.Default.CaptureLocation = area.Location;
+                Settings.Default.CaptureSize = area.Size;
+            }
+            Settings.Default.Save();
+
+            if (mode == AppMode.Normal)
+            {
+                // the window comes along if it still lies on the old area, otherwise the user has moved it out of the way
+                if (Location == oldArea.Location)
+                    Location = area.Location;
+                Size = area.Size; // it always has the size of the area
+                SaveWindowPosition(); // the area profile of this monitor layout takes it from the settings
+                Invalidate();
+            }
+            else if ((mode == AppMode.Camera || ShowVirtualMonitor()) && Visible)
+                EndSetArea(); // picked instead of "Set"
+        }
 
         /// <summary>Locked onto one window by the user, not just following the active one.</summary>
         public bool WindowLocked => windowLock.IsLocked && !windowLock.Following;
