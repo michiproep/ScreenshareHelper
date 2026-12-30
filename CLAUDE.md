@@ -15,6 +15,7 @@ Small Windows Forms tool (.NET 10, `net10.0-windows`) that mirrors a chosen scre
 - `src/ScreenshareHelper.VirtualCamera/` – native C++ Media Foundation virtual camera source (COM DLL loaded by the Windows camera service, gets frames from the app via shared memory `Global\ScreenshareHelperVirtualCamera`); not in the .sln, build with MSBuild (`-p:Configuration=Release -p:Platform=x64`), the app copies it to its output if built
 - `src/ScreenshareHelper/Properties/Settings.settings` – user settings (capture area, window position, background color); keep `Settings.Designer.cs` in sync
 - `.github/workflows/` – `build.yml` (CI on push/PR), `release.yml` (publish + GitHub Release on tag)
+- `.github/dependabot.yml` – monthly update PRs for NuGet packages and GitHub Actions
 
 ## Build & run
 ```
