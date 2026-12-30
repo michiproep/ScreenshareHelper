@@ -33,6 +33,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 
 ## Done
 - [x] Settings are kept after an update: the first start of a new version takes over the settings of the previous one from the same folder (#27)
+- [x] Sensitive apps (added by the user in the tray menu): following never shares them or asks first, the picture is frozen meanwhile (#32)
 - [x] Follow the active window (opt-in, camera / virtual monitor mode): switches after 400 ms, ignores meeting apps, password managers, the shell and the apps in `FollowIgnoredApps` (#25)
 - [x] Lock onto a window (camera / virtual monitor mode): the shared area follows the active window, global hotkey Ctrl+Alt+Shift+W and tray entry; `GetWindowBounds` can no longer throw or leak (#25)
 - [x] Areas remembered per monitor layout (dock, lid closed, other primary monitor): known layouts restore their areas, a new one keeps them if they still lie on a monitor, otherwise asks to set the area (#23)

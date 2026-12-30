@@ -193,7 +193,7 @@ namespace ScreenshareHelper.Properties {
             }
         }
 
-        /// <summary>Additional process names (separated by ;) that following the active window never switches to, see WindowLock.</summary>
+        /// <summary>Process names (separated by ;) that following the active window never shares, see SensitiveApps.</summary>
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
@@ -203,6 +203,19 @@ namespace ScreenshareHelper.Properties {
             }
             set {
                 this["FollowIgnoredApps"] = value;
+            }
+        }
+
+        /// <summary>Process names (separated by ;) that following the active window shares only after asking, see SensitiveApps.</summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FollowAskApps {
+            get {
+                return ((string)(this["FollowAskApps"]));
+            }
+            set {
+                this["FollowAskApps"] = value;
             }
         }
     }

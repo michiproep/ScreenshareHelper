@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -17,7 +18,7 @@ namespace ScreenshareHelper
 
         private readonly Form1 owner;
         private readonly NotifyIcon icon;
-        private readonly ToolStripMenuItem normal, camera, virtualMonitor, setArea, lockWindow, followWindow, areaFrame, mouse, autostart;
+        private readonly ToolStripMenuItem normal, camera, virtualMonitor, setArea, lockWindow, followWindow, sensitive, areaFrame, mouse, autostart;
         private readonly ToolStripMenuItem installCamera, uninstallCamera, installDriver, uninstallDriver;
         private Action balloonAction; // what clicking the current notification does
         private bool driverWarning;
@@ -33,6 +34,7 @@ namespace ScreenshareHelper
             setArea = new ToolStripMenuItem("Set area...", null, (s, e) => owner.BeginSetArea());
             lockWindow = new ToolStripMenuItem("Lock onto active window", null, (s, e) => owner.ToggleWindowLock()) { ShortcutKeyDisplayString = WindowLock.HotkeyText };
             followWindow = new ToolStripMenuItem("Follow active window", null, (s, e) => owner.ToggleFollowing());
+            sensitive = new ToolStripMenuItem("Sensitive apps");
             areaFrame = new ToolStripMenuItem("Red frame around the area", null, (s, e) => owner.ShowAreaFrame = !owner.ShowAreaFrame);
             mouse = new ToolStripMenuItem("Mouse pointer", null, (s, e) => owner.CopyMouse = !owner.CopyMouse);
             autostart = new ToolStripMenuItem("Start with Windows", null, (s, e) => Autostart = !Autostart);
@@ -54,7 +56,7 @@ namespace ScreenshareHelper
             menu.Items.AddRange(new ToolStripItem[]
             {
                 normal, camera, virtualMonitor, new ToolStripSeparator(),
-                setArea, lockWindow, followWindow, areaFrame, mouse, new ToolStripSeparator(),
+                setArea, lockWindow, followWindow, sensitive, areaFrame, mouse, new ToolStripSeparator(),
                 autostart, setup, new ToolStripSeparator(),
                 new ToolStripMenuItem("Exit", null, (s, e) => owner.ExitApp())
             });
@@ -95,6 +97,7 @@ namespace ScreenshareHelper
             normal.Checked = mode == AppMode.Normal;
             camera.Checked = mode == AppMode.Camera;
             virtualMonitor.Checked = mode == AppMode.VirtualMonitor;
+            UpdateSensitiveApps();
             lockWindow.Checked = owner.WindowLocked;
             followWindow.Checked = owner.FollowingWindow;
             lockWindow.Enabled = followWindow.Enabled = owner.CanLockWindow;
@@ -117,6 +120,32 @@ namespace ScreenshareHelper
             installDriver.Text = needsRepair ? "Repair virtual monitor driver (Parsec)" : "Install virtual monitor driver (Parsec)";
             installDriver.Enabled = !busy && (needsRepair || !ParsecDriverSetup.IsInstalled);
             uninstallDriver.Enabled = !busy && ParsecDriverSetup.CanUninstall;
+        }
+
+        /// <summary>Apps that following never shares (checked) or only after asking, see <see cref="SensitiveApps"/>.</summary>
+        private void UpdateSensitiveApps()
+        {
+            // Dispose also removes them from the menu, Clear would not dispose them
+            foreach (var old in sensitive.DropDownItems.Cast<ToolStripItem>().ToList())
+                old.Dispose();
+
+            var names = SensitiveApps.Names;
+            var remove = new ToolStripMenuItem("Remove") { Enabled = names.Count > 0 };
+            if (names.Count > 0)
+                sensitive.DropDownItems.Add(new ToolStripMenuItem("When following, never share (unchecked: ask first):") { Enabled = false });
+            foreach (var name in names)
+            {
+                bool never = SensitiveApps.IsNeverShared(name);
+                sensitive.DropDownItems.Add(new ToolStripMenuItem(name, null, (s, e) => SensitiveApps.Set(name, !never)) { Checked = never });
+                remove.DropDownItems.Add(name, null, (s, e) => SensitiveApps.Remove(name));
+            }
+            if (names.Count > 0)
+                sensitive.DropDownItems.Add(new ToolStripSeparator());
+
+            var active = owner.LastActiveApp;
+            sensitive.DropDownItems.Add(new ToolStripMenuItem(active == null ? "Add active app" : $"Add active app ({active})", null, (s, e) => SensitiveApps.Set(active, neverShare: true))
+            { Enabled = active != null && !SensitiveApps.Contains(names, active) });
+            sensitive.DropDownItems.Add(remove);
         }
 
         public void ShowInfo(string text)
