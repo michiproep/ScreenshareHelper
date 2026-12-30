@@ -1,11 +1,9 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
-using ScreenshareHelper.Properties;
 using ScreenshareHelper.VirtualMonitor;
 
 namespace ScreenshareHelper
@@ -26,8 +24,7 @@ namespace ScreenshareHelper
 
         /// <summary>
         /// Following never switches to these processes: meeting apps would show themselves (endless mirror), and the
-        /// Windows password prompt and password managers are nobody's business.
-        /// Users can add more in <see cref="Settings.FollowIgnoredApps"/>.
+        /// Windows password prompt and password managers are nobody's business. See also <see cref="SensitiveApps"/>.
         /// </summary>
         private static readonly string[] IgnoredApps =
         {
@@ -44,6 +41,13 @@ namespace ScreenshareHelper
         private IntPtr lastActiveWindow;
         private bool hotkeyRegistered;
 
+        // following: a sensitive window that became active, but is not shared (yet)
+        private readonly SharePrompt prompt = new SharePrompt();
+        private IntPtr blockedWindow;
+        private string blockedApp;
+        private bool blockDeclined;
+        private string approvedApp;
+
         /// <summary>The locked window moved, or it is gone (then <see cref="IsLocked"/> is false).</summary>
         public event Action AreaChanged;
 
@@ -54,7 +58,9 @@ namespace ScreenshareHelper
             CreateHandle(new CreateParams { Parent = HWND_MESSAGE });
             winEventProc = OnWinEvent;
             updateTimer.Tick += (s, e) => UpdateArea();
-            followTimer.Tick += (s, e) => FollowActiveWindow();
+            followTimer.Tick += (s, e) => FollowTimer_Tick();
+            prompt.Accepted += Prompt_Accepted;
+            prompt.Declined += () => blockDeclined = true;
         }
 
         public bool IsLocked => window != IntPtr.Zero;
@@ -97,7 +103,7 @@ namespace ScreenshareHelper
         {
             if (!Following)
                 return Lock(lastActiveWindow);
-            Following = false; // not the last active window, that may be an ignored app
+            StopFollowing(); // not the last active window, that may be an ignored app
             return IsLocked;
         }
 
@@ -105,44 +111,116 @@ namespace ScreenshareHelper
         public void StartFollowing()
         {
             Following = true;
-            if (!IsIgnored(lastActiveWindow))
-                Lock(lastActiveWindow);
+            Follow(lastActiveWindow);
             followTimer.Start();
+        }
+
+        private void StopFollowing()
+        {
+            Following = false;
+            approvedApp = null;
+            Unblock();
         }
 
         /// <summary>
         /// Runs all the time while following, not only after a window was activated: a window that comes back from the
         /// virtual monitor was active all along. Activating a window restarts the timer, that is the delay.
         /// </summary>
-        private void FollowActiveWindow()
+        private void FollowTimer_Tick()
         {
             if (!Following)
+            {
                 followTimer.Stop();
-            if (!Following || FollowPaused())
                 return;
-            // an ignored app or no app window at all (taskbar, Start menu, ...): keep showing the last window
-            var active = FindShareable(GetForegroundWindow());
-            if (active == IntPtr.Zero || active == window || IsIgnored(active) || !Lock(active))
+            }
+            if (FollowPaused())
                 return;
-            AreaChanged?.Invoke();
+            // the blocked window was closed, or the user removed the app from the list
+            if (blockedWindow != IntPtr.Zero && (!IsOnScreen(blockedWindow) || SensitiveApps.Find(blockedWindow) == null))
+                Unblock();
+            Follow(FindShareable(GetForegroundWindow()));
         }
+
+        /// <summary>Switches to <paramref name="active"/>, unless it is ignored (then the last window stays) or sensitive (then it is blocked).</summary>
+        private void Follow(IntPtr active)
+        {
+            if (active == IntPtr.Zero || IsIgnored(active))
+                return;
+            var app = SensitiveApps.Find(active);
+            if (app != null && !IsApproved(app))
+            {
+                Block(active, app);
+                if (blockDeclined || SensitiveApps.IsNeverShared(app))
+                    prompt.Hide();
+                else if (Program.TryGetWindowBounds(active, out var bounds))
+                    prompt.Ask(app, bounds);
+                return;
+            }
+
+            approvedApp = app; // valid until another app is shared
+            Unblock();
+            if (active != window && Lock(active))
+                AreaChanged?.Invoke();
+        }
+
+        // the user can change it while the app is shared
+        private bool IsApproved(string app) => app == approvedApp && !SensitiveApps.IsNeverShared(app);
+
+        private void Block(IntPtr hwnd, string app)
+        {
+            if (hwnd != blockedWindow || app != blockedApp)
+                blockDeclined = false;
+            blockedWindow = hwnd;
+            blockedApp = app;
+        }
+
+        private void Unblock()
+        {
+            blockedWindow = IntPtr.Zero;
+            blockedApp = null;
+            blockDeclined = false;
+            prompt.Hide();
+        }
+
+        private void Prompt_Accepted()
+        {
+            var accepted = blockedWindow;
+            approvedApp = blockedApp;
+            Unblock();
+            if (Following && accepted != window && Lock(accepted))
+                AreaChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// True while the blocked app has a window in the shared area: the picture has to be frozen, because the area is
+        /// captured from the screen. Counts all its windows and dialogs.
+        /// </summary>
+        public bool MustFreeze(Rectangle sharedArea)
+        {
+            if (blockedWindow == IntPtr.Zero)
+                return false;
+            bool found = false;
+            GetWindowThreadProcessId(blockedWindow, out uint blockedProcess);
+            EnumWindows((hwnd, _) =>
+            {
+                GetWindowThreadProcessId(hwnd, out uint process);
+                found = process == blockedProcess && IsOnScreen(hwnd)
+                    && Program.TryGetWindowBounds(hwnd, out var bounds) && bounds.IntersectsWith(sharedArea);
+                return !found;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        private static bool IsOnScreen(IntPtr hwnd) => IsWindowVisible(hwnd) && !IsIconic(hwnd)
+            && !(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0);
+
+        /// <summary>Process name of the last active app window, or null. Ignored apps don't count.</summary>
+        public string LastActiveApp => IsIgnored(lastActiveWindow) ? null : SensitiveApps.ProcessName(lastActiveWindow);
 
         private static bool IsIgnored(IntPtr hwnd)
         {
-            GetWindowThreadProcessId(hwnd, out uint processId);
-            string name;
-            try
-            {
-                using var process = Process.GetProcessById((int)processId);
-                name = process.ProcessName;
-            }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-            {
-                return true; // already gone
-            }
-            return IgnoredApps
-                .Concat(Settings.Default.FollowIgnoredApps.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                .Any(app => string.Equals(name, app.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app[..^4] : app, StringComparison.OrdinalIgnoreCase));
+            var process = SensitiveApps.ProcessName(hwnd);
+            return process == null || SensitiveApps.Contains(IgnoredApps, process);
         }
 
         private bool Lock(IntPtr newWindow)
@@ -170,7 +248,7 @@ namespace ScreenshareHelper
         /// <summary>Back to the fixed area, also ends following. Does not raise <see cref="AreaChanged"/>.</summary>
         public void Release()
         {
-            Following = false;
+            StopFollowing();
             Unlock();
         }
 
@@ -196,6 +274,8 @@ namespace ScreenshareHelper
                     lastActiveWindow = active;
                 if (Following)
                 {
+                    // right away, the question comes after the delay; also windows that can't be shared themselves
+                    BlockIfSensitive(active != IntPtr.Zero ? active : FindMain(hwnd));
                     followTimer.Stop();
                     followTimer.Start();
                 }
@@ -214,6 +294,14 @@ namespace ScreenshareHelper
                 updateTimer.Interval = UpdateIntervalMs; // restarts the timer; further events until then are covered by it
         }
 
+        /// <summary>Blocks a sensitive window that is not approved.</summary>
+        private void BlockIfSensitive(IntPtr hwnd)
+        {
+            var app = hwnd == IntPtr.Zero || IsIgnored(hwnd) ? null : SensitiveApps.Find(hwnd);
+            if (app != null && !IsApproved(app))
+                Block(hwnd, app);
+        }
+
         private void UpdateArea()
         {
             updateTimer.Interval = CheckIntervalMs;
@@ -226,19 +314,25 @@ namespace ScreenshareHelper
             AreaChanged?.Invoke();
         }
 
+        /// <summary>The window that owns a dialog, or the window itself.</summary>
+        private static IntPtr FindMain(IntPtr hwnd)
+        {
+            // not GA_ROOTOWNER: it only finds the owner of WS_POPUP windows, e.g. not of WinForms dialogs
+            while ((GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_APPWINDOW) == 0) // owned, but a window of its own (like Alt+Tab)
+            {
+                var owner = GetWindow(hwnd, GW_OWNER);
+                if (owner == IntPtr.Zero)
+                    break;
+                hwnd = owner;
+            }
+            return hwnd;
+        }
+
         /// <summary>The app window <paramref name="hwnd"/> belongs to (a dialog belongs to its owner), or zero if it can't be shared.</summary>
         private static IntPtr FindShareable(IntPtr hwnd)
         {
             var root = GetAncestor(hwnd, GA_ROOT);
-            // not GA_ROOTOWNER: it only finds the owner of WS_POPUP windows, e.g. not of WinForms dialogs
-            var main = root;
-            while ((GetWindowLong(main, GWL_EXSTYLE) & WS_EX_APPWINDOW) == 0) // owned, but a window of its own (like Alt+Tab)
-            {
-                var owner = GetWindow(main, GW_OWNER);
-                if (owner == IntPtr.Zero)
-                    break;
-                main = owner;
-            }
+            var main = FindMain(root);
             if (TryGetArea(main, out _))
                 return main;
             // some apps own their windows by an invisible one
@@ -319,6 +413,7 @@ namespace ScreenshareHelper
             Release();
             updateTimer.Dispose();
             followTimer.Dispose();
+            prompt.Dispose();
             Enable(false);
             DestroyHandle();
         }
@@ -361,6 +456,11 @@ namespace ScreenshareHelper
 
         [DllImport("user32.dll")]
         private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc proc, IntPtr lParam);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();

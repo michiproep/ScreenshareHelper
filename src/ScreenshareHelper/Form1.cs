@@ -188,7 +188,7 @@ namespace ScreenshareHelper
         private void CaptureTimer_Tick(object sender, EventArgs e)
         {
             // the window only needs frames while it mirrors, the virtual camera always
-            if (!(Mirroring || virtualCamera != null) || closing || capture == null)
+            if (!(Mirroring || virtualCamera != null) || closing || capture == null || windowLock.MustFreeze(SharedArea))
                 return;
 
             var area = SharedArea;
@@ -393,6 +393,9 @@ namespace ScreenshareHelper
         public bool WindowLocked => windowLock.IsLocked && !windowLock.Following;
 
         public bool FollowingWindow => windowLock.Following;
+
+        /// <summary>Process name of the last active app window, or null.</summary>
+        public string LastActiveApp => windowLock.LastActiveApp;
 
         /// <summary>
         /// Not in normal mode: there the window has the size of the area, so the shared window would keep resizing.
@@ -740,6 +743,7 @@ namespace ScreenshareHelper
                 Cursor.Current = Cursors.WaitCursor;
                 virtualMonitor = new VirtualMonitorForm(area, resolution);
                 virtualMonitor.FormClosed += VirtualMonitor_FormClosed;
+                virtualMonitor.MustFreeze = windowLock.MustFreeze;
                 virtualMonitor.Show();
                 return true;
             }
@@ -805,6 +809,7 @@ namespace ScreenshareHelper
 
                 var form = new VirtualMonitorForm(area, resolution, display);
                 form.FormClosed += VirtualMonitor_FormClosed;
+                form.MustFreeze = windowLock.MustFreeze;
                 virtualMonitor = form;
                 form.Show();
                 watchdogFailures = 0;

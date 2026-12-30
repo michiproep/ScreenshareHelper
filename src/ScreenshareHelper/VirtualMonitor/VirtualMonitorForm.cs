@@ -125,6 +125,10 @@ namespace ScreenshareHelper.VirtualMonitor
             Invalidate();
         }
 
+        /// <summary>Keeps the last picture as long as this returns true for the area.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        internal Func<Rectangle, bool> MustFreeze { get; set; }
+
         /// <summary>The red frame around the shared area on your screen.</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool ShowAreaFrame
@@ -192,6 +196,9 @@ namespace ScreenshareHelper.VirtualMonitor
                 lastBringToTop = Environment.TickCount64;
                 areaFrame?.BringToTop();
             }
+
+            if (MustFreeze?.Invoke(area) == true)
+                return;
 
             if (frame == null || frame.Size != area.Size)
             {

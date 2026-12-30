@@ -73,12 +73,17 @@ If you jump between several windows, turn on **Follow active window** in the tra
 - When the window is closed or minimized, the fixed area is shown until you activate another one.
 - Following is always off after starting the tool or switching the mode.
 
-> **Privacy:** every other window you click on is shared, e.g. your mail. Add apps that should never be shared to the ignore list: close the tool, open `user.config` (in a subfolder of `%LOCALAPPDATA%\ScreenshareHelper`) and add their process names, separated by `;`, to the settings that are already there. If you join meetings in the browser, add the browser too. Ignored windows are still visible if they lie on top of the shared one, see the note above.
-> ```xml
-> <setting name="FollowIgnoredApps" serializeAs="String">
->     <value>OUTLOOK;msedge</value>
-> </setting>
-> ```
+> **Privacy:** every other window you click on is shared, e.g. your mail, unless you add its app to the [sensitive apps](#sensitive-apps). Other windows on top of the shared one are visible too, see the note above.
+
+#### Sensitive apps
+Add your mail program, finance software and the like under **Sensitive apps** in the tray menu: switch to the app, then choose **Add active app**. It works in camera and virtual monitor mode and only applies to following.
+
+- **Checked** (default): the app is never shared, the last window stays.
+- **Unchecked:** you are asked before the shared area switches to it. The question isn't visible to your audience. Your answer is valid until you share another app.
+- As long as such an app is active and you haven't agreed, the shared picture is frozen if one of its windows lies in the shared area.
+- If you join meetings in the browser, add the browser too. A browser is always treated as a whole, single websites can't be added.
+
+> **This is a safety net, not a guarantee.** The content can be visible for a fraction of a second before the tool reacts. Sensitive windows that aren't active, or sensitive content in other apps (e.g. a mail attachment opened in Excel), aren't detected. A fixed area or a window you lock yourself isn't protected.
 
 ### Different monitor setups
 The areas are remembered per monitor setup (which monitors are connected, their arrangement and resolution). If you use your laptop with different docking stations, or with the lid closed, each setup keeps its own areas and they are restored when you connect to that setup again. On a new setup the tool keeps the last areas if they still lie on a monitor; otherwise it moves them to the primary monitor and asks you to set the area.

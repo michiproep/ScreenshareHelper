@@ -47,6 +47,9 @@
     <Setting Name="FollowIgnoredApps" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
+    <Setting Name="FollowAskApps" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="NamedAreas" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
