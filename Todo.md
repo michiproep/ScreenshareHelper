@@ -16,7 +16,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟡 **Virtual camera follow-ups**: feedback from the pre-release (Teams image quality, other apps); code signing for the camera DLL.
 - [ ] 🟡 **Virtual monitor follow-ups**: render on the GPU (D3D11 swap chain, the DXGI frame is already a texture) instead of GDI+ scaling on the CPU; exact resolutions via custom modes (`HKLM\SOFTWARE\Parsecdd`, needs admin); silent driver install (`/S`, verify the Parsec signature) instead of running the interactive installer; "give control" in Teams maps to the virtual monitor, not the area; feedback from the pre-release.
 - [ ] 🟢 **Highlight mouse clicks** in the mirrored image (helpful in presentations).
-- [ ] 🟢 **Profiles**: save/restore several named capture areas (e.g. `--profile left-half`).
+- [ ] 🟢 **Saved areas follow-ups**: hotkeys, command line option (e.g. `--profile left-half`).
 
 ## Code quality
 - [ ] 🟡 **Test project**: unit tests for `TryParseColor` and option parsing; re-enable `dotnet test` in CI.
@@ -32,6 +32,8 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
+- [x] Normal mode: a window that overlaps its capture area goes behind the other windows and never mirrors itself (`OwnWindowMask`, #27)
+- [x] Saved areas: save the current area under a name (per monitor layout), switch, rename and delete in the tray menu (#27)
 - [x] Settings are kept after an update: the first start of a new version takes over the settings of the previous one from the same folder (#27)
 - [x] Follow the active window (opt-in, camera / virtual monitor mode): switches after 400 ms, ignores meeting apps, password managers, the shell and the apps in `FollowIgnoredApps` (#25)
 - [x] Lock onto a window (camera / virtual monitor mode): the shared area follows the active window, global hotkey Ctrl+Alt+Shift+W and tray entry; `GetWindowBounds` can no longer throw or leak (#25)

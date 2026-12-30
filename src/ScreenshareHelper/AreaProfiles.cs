@@ -183,10 +183,10 @@ namespace ScreenshareHelper
             return parts.Length > 1 ? parts[1] : monitorId;
         }
 
-        private static string Format(Point location, Size size) =>
+        internal static string Format(Point location, Size size) =>
             string.Create(CultureInfo.InvariantCulture, $"{location.X},{location.Y},{size.Width}x{size.Height}");
 
-        private static bool TryParse(string text, out Rectangle rect)
+        internal static bool TryParse(string text, out Rectangle rect)
         {
             rect = Rectangle.Empty;
             var parts = (text ?? "").Split(',', 'x');
