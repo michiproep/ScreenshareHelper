@@ -32,7 +32,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
-- [x] Normal mode: a window that overlaps its capture area goes behind the other windows and never mirrors itself (`OwnWindowMask`, #27)
+- [x] Normal mode: a window that overlaps its capture area never mirrors itself, that part of the picture stays gray (`OwnWindowMask`, #27); it stays where it is in the z-order
 - [x] Saved areas: save the current area under a name (per monitor layout), switch, rename and delete in the tray menu (#27)
 - [x] Settings are kept after an update: the first start of a new version takes over the settings of the previous one from the same folder (#27)
 - [x] Follow the active window (opt-in, camera / virtual monitor mode): switches after 400 ms, ignores meeting apps, password managers, the shell and the apps in `FollowIgnoredApps` (#25)

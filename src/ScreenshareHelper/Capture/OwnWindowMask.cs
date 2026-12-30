@@ -61,16 +61,6 @@ namespace ScreenshareHelper.Capture
             return visible;
         }
 
-        /// <summary>The window of another app that lies behind all others. Zero if there is only the desktop.</summary>
-        public static IntPtr FindLastAppWindow(Form window)
-        {
-            var hwnd = GetWindow(window.Handle, GW_HWNDLAST);
-            while (hwnd != IntPtr.Zero && (hwnd == window.Handle || !IsShown(hwnd)
-                || (GetWindowLong(hwnd, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_TOPMOST)) != 0))
-                hwnd = GetWindow(hwnd, GW_HWNDPREV);
-            return hwnd;
-        }
-
         private static bool IsShown(IntPtr hwnd) => IsWindowVisible(hwnd) && !IsIconic(hwnd)
             && !(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0);
 
@@ -103,11 +93,9 @@ namespace ScreenshareHelper.Capture
         }
 
         #region Win32
-        private const uint GW_HWNDLAST = 1;
         private const uint GW_HWNDPREV = 3;
         private const uint GA_ROOT = 2;
         private const int GWL_EXSTYLE = -20;
-        private const int WS_EX_TOPMOST = 0x8;
         private const int WS_EX_TOOLWINDOW = 0x80;
         private const int WS_EX_LAYERED = 0x80000;
         private const int WS_EX_NOREDIRECTIONBITMAP = 0x200000;
