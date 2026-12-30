@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # one PR per package: Vortice (screen capture) has to be tested by hand, the build alone doesn't show if it still works
+  - package-ecosystem: nuget
+    directory: /src/ScreenshareHelper
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]

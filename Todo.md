@@ -26,7 +26,6 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 
 ## Repo / Distribution
 - [ ] 🟡 **Issue templates** (bug report / feature request) – asks for the Windows version, monitor setup and DPI up front.
-- [ ] 🟡 **Dependabot** for GitHub Actions and NuGet packages.
 - [ ] 🟢 **Self-contained build** as additional release asset (no .NET runtime needed, ~70 MB).
 - [ ] 🟢 **winget** package for easy install/update.
 - [ ] 🟢 **Code signing** to avoid SmartScreen warnings.
@@ -46,3 +45,4 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [x] Modern capture API: DXGI Desktop Duplication with automatic fallback to GDI
 - [x] Claude workspace (`CLAUDE.md`); the Claude GitHub workflows (issue triage, @claude, PR review) were removed again, so collaborators can't use the maintainer's Claude token
 - [x] Release workflow: one-click release, version in exe, release notes from commits since the last release
+- [x] Dependabot: monthly update PRs for NuGet packages and GitHub Actions
