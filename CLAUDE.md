@@ -30,3 +30,4 @@ Windows only – the app uses WinForms and P/Invoke (user32, gdi32, dwmapi, kern
 - New CLI options: add to `Options.cs`, wire up in `Program.Main`, and document in `readme.md` under "Command Line Options".
 - Release binaries are built by CI, never commit `bin/` output.
 - Improvement ideas are collected in `Todo.md`; tick items off there when implementing them.
+- Changes go through PRs as described in `CONTRIBUTING.md` (branch protection, test checklist, rules for AI agents).
