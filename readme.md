@@ -14,6 +14,8 @@ This tool is built on .NET 10 Windows Forms, so you need the [.NET 10 Desktop Ru
 Download the latest zip from the [releases page](https://github.com/michiproep/ScreenshareHelper/releases/latest).
 Use `win-x64` (most PCs) or `win-x86`.
 
+To update, close the tool and unzip the new version into the same folder: your settings are kept. In another folder it starts with empty settings.
+
 ## How to use the tool?
 1. Start ScreenshareHelper.exe => Transparent window appears
 2. Position the window over the area you want to share (Drag, Resize)
