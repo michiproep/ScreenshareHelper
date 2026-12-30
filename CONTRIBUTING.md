@@ -35,6 +35,7 @@ GitHub enforces, and what applies to AI agents (Claude Code, Copilot, ...) worki
 
 ## Testing
 Each PR has a test checklist in its description. It is also what the release notes say about what was tested.
+- **A human tests by hand.** Scripted tests are welcome on top, but they don't replace trying it out yourself.
 - **Test the PR's own code:** a build of the PR branch only, nothing else merged in. Note the tested commit(s).
 - **Say how it was tested:** by hand, or scripted / automated. Both are fine, just keep them apart.
 - **Tick only what was actually tested.** Leave the rest unticked with a short note, e.g. `→ not tested, no Zoom`.
@@ -54,4 +55,5 @@ Agents working on this repo must:
 - Report tests truthfully: only tick what actually ran, and mark scripted tests as such.
 - Mark AI-generated work, e.g. with a `Co-Authored-By` trailer in commits and a note in the PR description.
 
-Before a PR is opened, the human reads the diff and the test results.
+Before a PR is opened, the human tests it by hand and reads the test results. Reading the diff is recommended; if you
+didn't, say so in the PR description, so the maintainer knows the review is the first human look at the code.
