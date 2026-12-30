@@ -21,7 +21,6 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 ## Code quality
 - [ ] 🟡 **Test project**: unit tests for `TryParseColor` and option parsing; re-enable `dotnet test` in CI.
 - [ ] 🟢 Rename `Form1` → `CaptureForm`, group Win32 interop into a `NativeMethods` class.
-- [ ] 🟢 Update `CommandLineParser` 2.8.0 → 2.9.x.
 - [ ] 🟢 Enable nullable reference types and fix warnings.
 
 ## Repo / Distribution
@@ -32,6 +31,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
+- [x] `CommandLineParser` 2.8.0 → 2.9.1, `Vortice.Direct3D11` 3.8.3 → 3.9.0 (Dependabot, #35, #36)
 - [x] Normal mode: a window that overlaps its capture area never mirrors itself, that part of the picture stays gray (`OwnWindowMask`, #27); it stays where it is in the z-order
 - [x] Saved areas: save the current area under a name (per monitor layout), switch, rename and delete in the tray menu (#27)
 - [x] Settings are kept after an update: the first start of a new version takes over the settings of the previous one from the same folder (#27)

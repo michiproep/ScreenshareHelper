@@ -17,6 +17,8 @@ GitHub enforces, and what applies to AI agents (Claude Code, Copilot, ...) worki
 - **Exception:** the maintainer, and agents working for the maintainer, may push directly to `master` as long as no
   code is involved: only documentation such as `readme.md`, `CONTRIBUTING.md`, `CLAUDE.md` or `Todo.md`. Source code,
   project files and workflows in `.github/workflows/` always go through a PR.
+- **The maintainer's own PRs:** GitHub doesn't let anyone approve their own PR. If possible a collaborator reviews it,
+  otherwise the maintainer merges it with the admin bypass after testing it.
 - **No secrets** are stored in the repo and no AI runs in GitHub Actions. Reviews with AI happen locally, on the
   reviewer's own account.
 
@@ -29,7 +31,8 @@ GitHub enforces, and what applies to AI agents (Claude Code, Copilot, ...) worki
 4. **Update the docs** in the same PR: `readme.md` for anything users notice, `CLAUDE.md` when the layout changes,
    and tick off or add items in `Todo.md`.
 5. **Builds without warnings:** `dotnet build src`.
-6. **Describe the PR:** what it does, how it is implemented, and a test checklist (see below).
+6. **Describe the PR:** what it does, how it is implemented, and a test checklist (see below). Write `Fixes #<issue>`
+   for the issue it completes, so GitHub closes it on merge.
 7. **Review:** the maintainer reviews, asks for changes if needed, and merges. Answer review points in a comment and
    push fixes as new commits (no force push), so the review stays easy to follow.
 
