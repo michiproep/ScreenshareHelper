@@ -79,7 +79,7 @@ If you jump between several windows, turn on **Follow active window** in the tra
 Add your mail program, finance software and the like under **Sensitive apps** in the tray menu: switch to the app, then choose **Add active app**. It works in camera and virtual monitor mode and only applies to following.
 
 - **Checked** (default): the app is never shared, the last window stays.
-- **Unchecked:** you are asked before the shared area switches to it. The question isn't visible to your audience. Your answer is valid until you share another app.
+- **Unchecked:** you are asked before the shared area switches to it. The question isn't visible to your audience. Your answer counts for all windows of the app, until you share another app.
 - As long as such an app is active and you haven't agreed, the shared picture is frozen if one of its windows lies in the shared area.
 - If you join meetings in the browser, add the browser too. A browser is always treated as a whole, single websites can't be added.
 

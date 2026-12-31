@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -45,8 +46,9 @@ namespace ScreenshareHelper
         private readonly SharePrompt prompt = new SharePrompt();
         private IntPtr blockedWindow;
         private string blockedApp;
-        private bool blockDeclined;
+        // the user's answers count for all windows of an app, until another app is shared
         private string approvedApp;
+        private readonly HashSet<string> declinedApps = new HashSet<string>();
 
         /// <summary>The locked window moved, or it is gone (then <see cref="IsLocked"/> is false).</summary>
         public event Action AreaChanged;
@@ -60,7 +62,7 @@ namespace ScreenshareHelper
             updateTimer.Tick += (s, e) => UpdateArea();
             followTimer.Tick += (s, e) => FollowTimer_Tick();
             prompt.Accepted += Prompt_Accepted;
-            prompt.Declined += () => blockDeclined = true;
+            prompt.Declined += () => declinedApps.Add(blockedApp);
         }
 
         public bool IsLocked => window != IntPtr.Zero;
@@ -119,6 +121,7 @@ namespace ScreenshareHelper
         {
             Following = false;
             approvedApp = null;
+            declinedApps.Clear();
             Unblock();
         }
 
@@ -150,14 +153,15 @@ namespace ScreenshareHelper
             if (app != null && !IsApproved(app))
             {
                 Block(active, app);
-                if (blockDeclined || SensitiveApps.IsNeverShared(app))
+                if (declinedApps.Contains(app) || SensitiveApps.IsNeverShared(app))
                     prompt.Hide();
                 else if (Program.TryGetWindowBounds(active, out var bounds))
                     prompt.Ask(app, bounds);
                 return;
             }
 
-            approvedApp = app; // valid until another app is shared
+            approvedApp = app;
+            declinedApps.Clear();
             Unblock();
             if (active != window && Lock(active))
                 AreaChanged?.Invoke();
@@ -168,8 +172,6 @@ namespace ScreenshareHelper
 
         private void Block(IntPtr hwnd, string app)
         {
-            if (hwnd != blockedWindow || app != blockedApp)
-                blockDeclined = false;
             blockedWindow = hwnd;
             blockedApp = app;
         }
@@ -178,7 +180,6 @@ namespace ScreenshareHelper
         {
             blockedWindow = IntPtr.Zero;
             blockedApp = null;
-            blockDeclined = false;
             prompt.Hide();
         }
 
@@ -186,6 +187,7 @@ namespace ScreenshareHelper
         {
             var accepted = blockedWindow;
             approvedApp = blockedApp;
+            declinedApps.Clear();
             Unblock();
             if (Following && accepted != window && Lock(accepted))
                 AreaChanged?.Invoke();
